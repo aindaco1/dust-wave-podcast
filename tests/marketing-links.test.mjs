@@ -125,6 +125,7 @@ describe("saved podcast marketing links", () => {
     const created = await createResponse.json();
     expect(createResponse.status).toBe(201);
     expect(created.link).toMatchObject({
+      channel: "email",
       code: "jay-renteria",
       label: "Launch newsletter",
       revision: 1,
@@ -141,6 +142,7 @@ describe("saved podcast marketing links", () => {
     const list = await listResponse.json();
     expect(listResponse.status).toBe(200);
     expect(list.links).toHaveLength(1);
+    expect(list.links[0].channel).toBe("email");
     expect(list.pagination).toEqual({ limit: 20, nextCursor: null });
 
     const updateResponse = await saveAdminMarketingLink(
@@ -152,7 +154,7 @@ describe("saved podcast marketing links", () => {
           code: created.link.code,
           label: "Newsletter — updated",
           utmSource: "newsletter",
-          utmMedium: "email",
+          utmMedium: "paid-social",
           utmCampaign: "show-launch",
           utmContent: "footer",
           referralCode: "Jay Renteria"
@@ -164,6 +166,7 @@ describe("saved podcast marketing links", () => {
     const updated = await updateResponse.json();
     expect(updateResponse.status).toBe(200);
     expect(updated.link).toMatchObject({
+      channel: "paid",
       label: "Newsletter — updated",
       revision: 2,
       utmContent: "footer"
