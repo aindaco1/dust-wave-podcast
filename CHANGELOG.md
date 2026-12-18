@@ -1,9 +1,8 @@
 # Changelog
 
-## Changes on main after v0.2.26
+## v0.2.27 - 2026-12-17
 
-These source changes do not identify a deployed Worker version:
-
+- Return a campaign channel on saved links, derived from the existing UTM medium. No tracking or schema changes are needed.
 - Fixed plain-Node sponsor and Launch Lab CLIs by making the shared HTTP import
   explicit, with subprocess regression coverage for JSON and synthetic-evidence
   boundaries in the default CI suite.

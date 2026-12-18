@@ -1,3 +1,4 @@
+import { campaignChannel } from "@dustwave/worker-core/campaign-channel";
 import {
   buildTaggedMarketingUrl,
   normalizeMarketingReferralCode
@@ -492,6 +493,7 @@ function presentMarketingLink(row: MarketingLinkRow): Record<string, unknown> {
     canonicalUrl: row.canonical_url,
     utmSource: row.utm_source,
     utmMedium: row.utm_medium,
+    channel: campaignChannel(row.utm_medium),
     utmCampaign: row.utm_campaign,
     utmContent: row.utm_content,
     referralCode: row.referral_code,
