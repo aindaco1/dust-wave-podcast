@@ -369,6 +369,7 @@ export async function createSubscriptionCheckout(
           },
           client_reference_id: attempt.id,
           metadata: {
+            dustwave_podcast_environment: env.ENVIRONMENT,
             dustwave_checkout_attempt_id: attempt.id,
             dustwave_show_id: attempt.show_id,
             dustwave_price_id: price.id

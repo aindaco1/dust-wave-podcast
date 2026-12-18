@@ -148,6 +148,7 @@ export async function handleStripeWebhook(
         `UPDATE stripe_event_journal
          SET
            status = ?,
+           last_error = NULL,
            processed_at = datetime('now')
          WHERE event_id = ?`
       )
@@ -160,7 +161,7 @@ export async function handleStripeWebhook(
       .prepare(
         `UPDATE stripe_event_journal
          SET status = 'failed', last_error = ?
-         WHERE event_id = ?`
+         WHERE event_id = ? AND status IN ('received', 'failed')`
       )
       .bind(message.slice(0, 500), event.id)
       .run();
@@ -286,12 +287,43 @@ async function projectStripeEvent(
   object: Record<string, unknown>
 ): Promise<boolean> {
   const db = env.DB;
-  if (type === "checkout.session.completed") {
+  if (type === "checkout.session.completed" || type === "checkout.session.expired") {
     const sessionId = stringOrNull(object.id);
     if (!sessionId) return false;
+    // Both environments can receive the same account's signed test events.
+    const owner = metadataString(object, "dustwave_podcast_environment");
+    if (owner && owner !== env.ENVIRONMENT) {
+      if (env.ENVIRONMENT && ["staging", "production"].includes(owner)) return false;
+      throw new Error("checkout_environment_invalid");
+    }
+    if (type === "checkout.session.expired") {
+      const expired = await db.prepare(
+        `UPDATE subscription_checkout_attempts
+         SET status = 'expired', updated_at = datetime('now')
+         WHERE stripe_session_id = ? AND status = 'created'`
+      ).bind(sessionId).run();
+      return (expired.meta?.changes ?? 0) > 0;
+    }
     const attemptId = checkoutAttemptId(object);
     const attempt = await findCheckoutAttempt(db, attemptId, sessionId);
+    if (object.mode === "payment" || object.mode === "setup") {
+      // Podcast only creates subscriptions. Never grant access from a different
+      // checkout mode, even if its client reference happens to match.
+      if (
+        attempt || owner || metadataString(object, "dustwave_checkout_attempt_id")
+        || attemptId?.startsWith("checkout_") || object.subscription
+      ) {
+        throw new Error("checkout_mode_mismatch");
+      }
+      return false;
+    }
     if (!attempt) throw new Error("checkout_attempt_not_found");
+    if (
+      (attemptId && attempt.id !== attemptId)
+      || (attempt.stripe_session_id && attempt.stripe_session_id !== sessionId)
+    ) {
+      throw new Error("checkout_session_mismatch");
+    }
     verifyProviderCustomer(attempt.provider_customer_id, object.customer);
     await verifyCheckoutEmail(env, attempt.email_lookup_hash, object);
     const listenerId = await ensureListenerAccount(
@@ -324,19 +356,6 @@ async function projectStripeEvent(
          WHERE id = ? AND stripe_session_id = ?`
       )
       .bind(listenerId, attempt.id, sessionId)
-      .run();
-    return true;
-  }
-  if (type === "checkout.session.expired") {
-    const sessionId = stringOrNull(object.id);
-    if (!sessionId) return false;
-    await db
-      .prepare(
-        `UPDATE subscription_checkout_attempts
-         SET status = 'expired', updated_at = datetime('now')
-         WHERE stripe_session_id = ? AND status = 'created'`
-      )
-      .bind(sessionId)
       .run();
     return true;
   }
@@ -434,6 +453,7 @@ async function projectStripeEvent(
 
 type CheckoutProjectionRow = {
   id: string;
+  stripe_session_id: string | null;
   show_id: string;
   price_id: string;
   email_lookup_hash: string;
@@ -457,7 +477,7 @@ async function findCheckoutAttempt(
   return db
     .prepare(
       `SELECT
-         id, show_id, price_id, email_lookup_hash, provider_customer_id
+         id, show_id, price_id, email_lookup_hash, provider_customer_id, stripe_session_id
        FROM subscription_checkout_attempts
        WHERE
          (? IS NOT NULL AND id = ?)

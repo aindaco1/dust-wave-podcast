@@ -39,6 +39,7 @@ describe("Launch Lab hosted Checkout", () => {
     expect((await advance()).phase).toBe("attempt_ready");
     expect((await advance()).phase).toBe("session_open");
     expect(provider.sessionCreateParams).toMatchObject({
+      "metadata[dustwave_podcast_environment]": "staging",
       success_url: "https://dust-wave-website-staging.pages.dev/admin/podcasts/?checkout=launch-lab-success",
       cancel_url: "https://dust-wave-website-staging.pages.dev/admin/podcasts/?checkout=launch-lab-canceled"
     });

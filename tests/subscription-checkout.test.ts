@@ -96,6 +96,7 @@ describe("subscription checkout", () => {
     expect(stripeRequests[1].form.has(
       "line_items[0][dynamic_tax_rates][0]"
     )).toBe(false);
+    expect(stripeRequests[1].form.get("metadata[dustwave_podcast_environment]")).toBe("production");
     expect(stripeRequests[1].form.get("locale")).toBe("es");
     expect(stripeRequests[1].form.get("success_url")).toBe(
       "https://dustwave.xyz/es/podcasts/account/?checkout=success"
@@ -282,6 +283,7 @@ function checkoutFixture({
       DB: db,
       SITE_ORIGIN: "https://dustwave.xyz",
       ALLOWED_ORIGINS: "https://dustwave.xyz",
+      ENVIRONMENT: "production",
       STRIPE_MODE: "test",
       STRIPE_SECRET_KEY: "sk_test_fixture",
       STRIPE_WEBHOOK_SECRET: "whsec_fixture",
