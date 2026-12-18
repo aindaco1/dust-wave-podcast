@@ -67,7 +67,7 @@ SELECT
   END), 0) AS unsafe_checkout_attempts
 FROM subscription_checkout_attempts;
 SELECT
-  COUNT(*) AS stripe_events,
+  COUNT(CASE WHEN status = 'processed' AND livemode = 0 THEN 1 END) AS processed_stripe_events,
   COALESCE(SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END), 0)
     AS failed_stripe_events
 FROM stripe_event_journal;`;
@@ -207,13 +207,13 @@ export function evaluateStripeStagingReadiness(snapshot) {
   );
 
   const failedEvents = Number(snapshot.state?.failedStripeEvents ?? 0);
-  const eventCount = Number(snapshot.state?.stripeEvents ?? 0);
+  const eventCount = Number(snapshot.state?.processedStripeEvents ?? 0);
   add(
     failedEvents === 0 && eventCount > 0 ? "PASS" : "FAIL",
     "Webhook journal",
     failedEvents === 0 && eventCount > 0
-      ? `${eventCount} processed/provider events; zero failed`
-      : "requires provider evidence and zero failed events"
+      ? `${eventCount} processed test events; zero failed`
+      : "requires processed test events and zero failed events"
   );
 
   const checkoutAttempts = Number(snapshot.state?.checkoutAttempts ?? 0);
@@ -337,7 +337,7 @@ export function loadStripeStagingSnapshot() {
       checkoutAttempts: queryResults[3]?.[0]?.checkout_attempts ?? 0,
       unsafeCheckoutAttempts:
         queryResults[3]?.[0]?.unsafe_checkout_attempts ?? 0,
-      stripeEvents: queryResults[4]?.[0]?.stripe_events ?? 0,
+      processedStripeEvents: queryResults[4]?.[0]?.processed_stripe_events ?? 0,
       failedStripeEvents:
         queryResults[4]?.[0]?.failed_stripe_events ?? 0
     },

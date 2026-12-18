@@ -74,6 +74,17 @@ describe("read-only Stripe staging readiness gate", () => {
     ]));
   });
 
+  it("requires a processed test event and fails on any unresolved journal error", () => {
+    expect(stripeStagingInventorySql).toContain("status = 'processed' AND livemode = 0");
+    for (const state of [{ processedStripeEvents: 0 }, { failedStripeEvents: 1 }]) {
+      const fixture = readinessFixture();
+      Object.assign(fixture.state, state);
+      expect(evaluateStripeStagingReadiness(fixture).results).toContainEqual(
+        expect.objectContaining({ label: "Webhook journal", status: "FAIL" })
+      );
+    }
+  });
+
   it("fails on provider drift or accidental activation", () => {
     const fixture = readinessFixture();
     fixture.config.checkoutEnabled = "true";
@@ -214,7 +225,7 @@ function readinessFixture() {
       approvedTaxVersions: 0,
       checkoutAttempts: 0,
       unsafeCheckoutAttempts: 0,
-      stripeEvents: 2,
+      processedStripeEvents: 2,
       failedStripeEvents: 0
     },
     provider: {

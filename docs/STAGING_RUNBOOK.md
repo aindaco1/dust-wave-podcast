@@ -337,6 +337,22 @@ and a single-use Resend link. Production ignores that bypass, and listener and
 Checkout Turnstile remain required. A dummy Turnstile pair is suitable for
 local/automated tests only, not the public `workers.dev` deployment.
 
+### Stripe webhook journal
+
+The Stripe test account delivers events to multiple applications. New Podcast
+Checkout Sessions carry `dustwave_podcast_environment`. Unrelated payment
+or setup Sessions and Sessions for the other deployment are ignored. A missing
+subscription attempt still fails and can be retried by signed redelivery.
+
+Before reconciling an old failure, check the exact test Session against Stripe
+and the local attempt. For a delivery to the wrong environment, require the
+other journal's processed event with the same event, timestamp, Session,
+customer and subscription. Leave ambiguous cases failed. Only classify
+verified nonlocal deliveries as ignored, retaining the original row and
+error for the audit. Never mark them processed or replay charges. Compare
+attempts and entitlement sources before and after, then rerun the staging
+monitor. It requires processed test events and zero failed rows.
+
 ## 5. Deploy and smoke test
 
 ```sh

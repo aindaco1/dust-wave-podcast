@@ -1,14 +1,14 @@
 # Current state and next steps
 
-Verified: **2026-11-08** (`America/Denver`). Source assessed: `main` at
+Previous platform assessment: **2026-11-08** (`America/Denver`). Source assessed: `main` at
 `b010ca1cc983ea7da6d462dcd82bcea286a92b2b`, package version `0.2.26`.
 
-**The platform-ready checkpoint is currently blocked.** The latest retained
+**The platform-ready checkpoint is currently blocked.** The November
 [monitor report](https://github.com/aindaco1/dust-wave-podcast/actions/runs/42510184619)
 has **8 PASS, 3 BLOCK, 3 DEFER, 0 WAIT, 1 FAIL**: `safe=false`,
-`platformReady=false`, `launchReady=false`. Stripe's webhook journal fails;
+`platformReady=false`, `launchReady=false`. The Stripe journal failed that check and
 the private canary, YouTube channel access, and isolated Resend suppression
-evidence require attention. Content-dependent distribution, YouTube publication,
+evidence required attention. See the [current monitor](https://github.com/aindaco1/dust-wave-podcast/actions/workflows/launch-readiness-monitor.yml) for the latest result. Content-dependent distribution, YouTube publication,
 and dynamic-ad acceptance remain deferred.
 
 The [November maintenance evidence](release-evidence/2026-11-08-maintenance.md)
@@ -120,22 +120,16 @@ The website pin selects preview source; it does not deploy a website artifact.
 
 ## Concrete work queue
 
-### 0. Diagnose and recover the failed staging Stripe journal
+### Stripe journal diagnosis, December 18, 2026
 
-**Owner:** engineering with read access to staging D1. Inspect only the failed
-journal rows and the matching Launch Lab portal phase/error code. The November 6
-portal run and cleanup both returned HTTP 500; its contract snapshot reported
-`stripe_api_unavailable`. The November 8 monitor now passes 14 of 15 Stripe
-checks but fails the journal check. These observations do not establish a shared
-root cause. The connected Cloudflare account returned HTTP 403 for the read-only
-query, so provider diagnosis remains pending. On November 8 the owner explicitly
-chose to leave this investigation pending.
+The shared Stripe test account sent 42 one-time payments and four payment-method
+setups to both Podcast endpoints. Six additional production failures matched
+subscription events already processed on staging. None matched a local Checkout
+Session in the failing environment. The November portal error was separate.
 
-Use the existing provider reconciliation/cleanup paths after identifying the
-exact failure. Do not delete failed rows, mark evidence successful manually, or
-rerun money-moving scenarios to clear a gate. Then refresh the private canary and
-isolated Resend suppression evidence through their existing approved workflows.
-
+New Podcast Checkout Sessions identify their environment. Use the
+[webhook recovery procedure](STAGING_RUNBOOK.md#stripe-webhook-journal)
+for old deliveries. A passing Stripe journal check does not authorize checkout.
 
 ### 1. Resolve the consent app's bounded token lifetime
 

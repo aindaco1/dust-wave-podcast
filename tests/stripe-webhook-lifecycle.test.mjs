@@ -19,6 +19,70 @@ describe("Stripe webhook lifecycle contract", () => {
 
   afterEach(() => fixture?.sqlite.close());
 
+  it.each(["payment", "setup"])("ignores unrelated %s checkouts and duplicate deliveries", async mode => {
+    fixture = await lifecycleFixture();
+    const event = checkoutEvent();
+    event.data.object = { id: "cs_test_other", mode, client_reference_id: "unrelated" };
+    expect(await sendEvent(fixture, event)).toEqual({ received: true });
+    expect(await sendEvent(fixture, event)).toEqual({ received: true, duplicate: true });
+    expect(journalEntry(fixture.sqlite, event.id)).toEqual({ status: "ignored", last_error: null });
+    expect(fixture.sqlite.prepare("SELECT count(*) n FROM listener_accounts").get().n).toBe(0);
+  });
+
+  it("only projects a tagged subscription on the owning deployment", async () => {
+    fixture = await lifecycleFixture();
+    const event = checkoutEvent();
+    event.data.object.mode = "subscription";
+    event.data.object.metadata.dustwave_podcast_environment = "production";
+    await sendEvent(fixture, event);
+    expect(journalEntry(fixture.sqlite, event.id).status).toBe("ignored");
+    expect(sourceState(fixture.sqlite, "stripe")).toBeFalsy();
+
+    fixture.env.ENVIRONMENT = "production";
+    event.id = "evt_own";
+    await sendEvent(fixture, event);
+    expect(journalEntry(fixture.sqlite, event.id).status).toBe("processed");
+    expect(sourceState(fixture.sqlite, "stripe").status).toBe("active");
+  });
+
+  it("keeps missing subscription attempts retryable and clears the error after a signed retry", async () => {
+    fixture = await lifecycleFixture();
+    const event = checkoutEvent();
+    event.data.object.mode = "subscription";
+    event.data.object.metadata.dustwave_podcast_environment = "staging";
+    const db = fixture.sqlite;
+    db.exec("UPDATE subscription_checkout_attempts SET id='pending', stripe_session_id=NULL");
+    await sendEvent(fixture, event, 500);
+    expect(journalEntry(db, event.id)).toEqual({ status: "failed", last_error: "checkout_attempt_not_found" });
+    db.prepare("UPDATE subscription_checkout_attempts SET id=?, stripe_session_id=?").run(attemptId, sessionId);
+    await sendEvent(fixture, event);
+    expect(journalEntry(db, event.id)).toEqual({ status: "processed", last_error: null });
+    expect(journalCount(db, event.id)).toBe(1);
+  });
+
+  it("rejects wrong-mode or mismatched sessions for a known attempt", async () => {
+    fixture = await lifecycleFixture();
+    const event = checkoutEvent();
+    event.data.object.mode = "payment";
+    await sendEvent(fixture, event, 500);
+    expect(journalEntry(fixture.sqlite, event.id).last_error).toBe("checkout_mode_mismatch");
+    event.id = "evt_wrong_session";
+    event.data.object.mode = "subscription";
+    event.data.object.id = "cs_test_mismatch";
+    await sendEvent(fixture, event, 500);
+    expect(journalEntry(fixture.sqlite, event.id).last_error).toBe("checkout_session_mismatch");
+    expect(sourceState(fixture.sqlite, "stripe")).toBeFalsy();
+  });
+
+  it("does not count an unrelated expiry as a processed Podcast checkout", async () => {
+    fixture = await lifecycleFixture();
+    const event = checkoutEvent();
+    event.type = "checkout.session.expired";
+    event.data.object = { id: "cs_test_other" };
+    await sendEvent(fixture, event);
+    expect(journalEntry(fixture.sqlite, event.id).status).toBe("ignored");
+  });
+
   it("keeps the newest subscription event and preserves an overlapping Pool grant", async () => {
     fixture = await lifecycleFixture();
 
@@ -188,6 +252,7 @@ async function lifecycleFixture() {
     sqlite,
     env: {
       DB: sqliteD1(sqlite),
+      ENVIRONMENT: "staging",
       STRIPE_WEBHOOK_SECRET: webhookSecret,
       STRIPE_MODE: "test",
       LISTENER_EMAIL_LOOKUP_PEPPER: emailPepper
@@ -241,7 +306,7 @@ function subscriptionEvent({
   };
 }
 
-async function sendEvent(fixture, event) {
+async function sendEvent(fixture, event, expectedStatus = 200) {
   const payload = JSON.stringify(event);
   const timestamp = Math.floor(Date.now() / 1_000);
   const signature = createHmac("sha256", webhookSecret)
@@ -258,7 +323,7 @@ async function sendEvent(fixture, event) {
     }),
     fixture.env
   );
-  expect(response.status).toBe(200);
+  expect(response.status).toBe(expectedStatus);
   return response.json();
 }
 
@@ -295,6 +360,12 @@ function aggregateState(sqlite) {
   return sqlite.prepare(
     "SELECT provider, status FROM subscriptions WHERE show_id = ?"
   ).get(showId);
+}
+
+function journalEntry(sqlite, eventId) {
+  return sqlite.prepare(
+    "SELECT status, last_error FROM stripe_event_journal WHERE event_id = ?"
+  ).get(eventId);
 }
 
 function journalCount(sqlite, eventId) {

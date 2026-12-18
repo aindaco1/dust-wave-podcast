@@ -197,6 +197,7 @@ async function advanceOnePhase(
       },
       client_reference_id: lifecycle.checkout_attempt_id,
       metadata: {
+        dustwave_podcast_environment: env.ENVIRONMENT,
         dustwave_checkout_attempt_id: lifecycle.checkout_attempt_id,
         dustwave_show_id: launchLabFixture.show.id,
         dustwave_price_id: FIXTURE_PRICE_ID,

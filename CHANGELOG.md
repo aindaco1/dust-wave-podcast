@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Scope Stripe Checkout webhooks to Podcast subscriptions and the owning deployment. Require processed test evidence in the journal check.
+
 ## v0.2.27 - 2026-12-17
 
 - Return a campaign channel on saved links, derived from the existing UTM medium. No tracking or schema changes are needed.
