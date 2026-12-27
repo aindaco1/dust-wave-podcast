@@ -1,4 +1,5 @@
 import {
+  SHOW_ADMINS,
   hasAdminRoleForShow,
   requireAdmin,
   requireRecentAdminAuthentication,
@@ -234,7 +235,7 @@ export async function approveAdminClipPublication(
     "publicationId"
   );
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true
   });
   if (!auth.ok) return auth.response;
@@ -245,7 +246,10 @@ export async function approveAdminClipPublication(
   );
   if (recentError) return recentError;
   const publication = await loadClipPublicationById(env.DB, publicationId);
-  if (!publication) return clipPublicationNotFound(request, env);
+  if (
+    !publication
+    || !hasAdminRoleForShow(auth.authorization.identity, SHOW_ADMINS, publication.show_id)
+  ) return clipPublicationNotFound(request, env);
   if (publication.publication_status === "approved") {
     return privateJson(request, env.ALLOWED_ORIGINS, {
       publication: presentAdminClipPublication(publication),
@@ -367,7 +371,7 @@ export async function withdrawAdminClipPublication(
     "publicationId"
   );
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true
   });
   if (!auth.ok) return auth.response;
@@ -378,7 +382,10 @@ export async function withdrawAdminClipPublication(
   );
   if (recentError) return recentError;
   const publication = await loadClipPublicationById(env.DB, publicationId);
-  if (!publication) return clipPublicationNotFound(request, env);
+  if (
+    !publication
+    || !hasAdminRoleForShow(auth.authorization.identity, SHOW_ADMINS, publication.show_id)
+  ) return clipPublicationNotFound(request, env);
   if (publication.publication_status === "withdrawn") {
     return privateJson(request, env.ALLOWED_ORIGINS, {
       publication: presentAdminClipPublication(publication),

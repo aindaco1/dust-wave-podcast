@@ -1,4 +1,5 @@
 import {
+  SHOW_ADMINS,
   hasAdminRoleForShow,
   requireAdmin,
   requireRecentAdminAuthentication,
@@ -218,7 +219,7 @@ export async function approveAdminClipYouTubePublication(
     "publicationId"
   );
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true
   });
   if (!auth.ok) return auth.response;
@@ -232,7 +233,10 @@ export async function approveAdminClipYouTubePublication(
     env.DB,
     publicationId
   );
-  if (!publication) return clipYoutubeNotFound(request, env);
+  if (
+    !publication
+    || !hasAdminRoleForShow(auth.authorization.identity, SHOW_ADMINS, publication.show_id)
+  ) return clipYoutubeNotFound(request, env);
   const publishMode = String(env.YOUTUBE_PUBLISH_MODE ?? "dry_run");
   if (["queued", "uploading", "uploaded"].includes(
     publication.status

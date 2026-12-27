@@ -203,7 +203,7 @@
   ZIP/location-specific Store result. Provider mappings are mode-bound so test
   data cannot satisfy live billing readiness.
 - The show-scoped tax-policy importer is restricted to a recently
-  authenticated Super-admin, same-origin CSRF, the active show billing mode,
+  authenticated admin, same-origin CSRF, the active show billing mode,
   and an exact typed policy confirmation. Its checked-in Store-derived
   candidate is explicitly unapproved until that action. Provider creation uses
   a content-derived idempotency key; the returned Tax Rate must attest the
@@ -264,7 +264,7 @@
 - Hosted Checkout rehearsal uses a separate on-demand staging workflow and the
   hidden Launch Lab show. The signed workflow creates only a test Customer,
   content-hashed D1 attempt, and test Session; it never enables the public
-  Checkout kill switch or imports the unapproved tax candidate. A Super-admin
+  Checkout kill switch or imports the unapproved tax candidate. An admin
   with a valid session, exact same-origin CSRF token, and staging origin can
   retrieve the open hosted URL through a private/no-store handoff. D1 and
   workflow artifacts never contain the URL, email, address, payment method, or
@@ -290,7 +290,7 @@
   outcome. Raw invoice payloads, customer addresses, and emails are never
   persisted or exported. Dust Wave out-of-order invoice events retry rather
   than becoming permanently ignored.
-- The Super-admin evidence export is bounded, indexed, private/no-store,
+- The global admin evidence export is bounded, indexed, private/no-store,
   content-allowlisted, and formula-neutralized for CSV. It contains provider
   object IDs and accounting evidence but no listener identity or destination.
   Checkout persists Stripe's current `integration_identifier` and continues
@@ -298,7 +298,7 @@
 - GitHub and YouTube writes are dry-run by default. The only implemented
   YouTube exceptions are staging-only controlled clip and full-episode tests:
   Producer+ may prepare immutable evidence, but only a recently authenticated
-  super-admin may approve; clips accept private/unlisted, episodes accept only
+  admin may approve; clips accept private/unlisted, episodes accept only
   unlisted in controlled mode, and production routes return `404`. The episode
   record additionally snapshots the exact publication revision, root job,
   completed MP4 upload ID, R2 key/bytes/ETag, and channel. The consumer requires
@@ -414,7 +414,7 @@
   `passed`, so there is no direct SQL or super-admin override. Transcript edits
   and working-master replacement stale or supersede dependent evidence.
 - Alignment benchmark import requires a site-origin/CSRF-bound, recently
-  authenticated Super-admin session. The Worker enforces a closed 8 MiB schema,
+  authenticated global admin session. The Worker enforces a closed 8 MiB schema,
   exact pinned runner/adapter identities, bounded fixture/word/review/resource
   counts, and server-side evaluation. It writes canonical raw evidence only to
   private content-addressed R2, verifies native SHA-256 metadata, and exposes
@@ -477,7 +477,7 @@ word-alignment quality gate remains locked.
 
 ## RSS migration preview, reviewed plan, and private-copy boundary
 
-Only a recently authenticated super-admin with same-origin CSRF may preview an
+Only a recently authenticated admin with same-origin CSRF may preview an
 existing show's source feed, and the request must explicitly confirm import
 rights. The Worker accepts only public HTTPS hostnames without credentials,
 fragments, IP literals, single-label hosts, or reserved/private suffixes. It
@@ -500,7 +500,7 @@ directory, redirect, or provider mutation; the normal admin-session last-seen
 heartbeat remains unchanged.
 
 Preparing a migration plan is a second zero-copy boundary for recently
-authenticated super-admins. It re-fetches the authorized feed and binds one to
+authenticated admins. It re-fetches the authorized feed and binds one to
 25 migration-ready source identities to the exact feed digest and normalized
 per-item metadata/enclosure digests. D1 retains hashes for the exact requested,
 resolved, and enclosure URLs but only query/fragment-stripped display URLs, so
@@ -514,7 +514,7 @@ from changing. No import route silently derives, assigns, or replaces show
 identity.
 
 An unassigned future show may adopt a previewed source channel GUID only
-through a separate recent-super-admin and same-origin-CSRF action. It requires
+through a separate recent admin and same-origin-CSRF action. It requires
 the exact authorized feed URL, preview feed digest, UUIDv5, rights
 confirmation, and a second irreversible-action confirmation. Before any
 source fetch the destination must still be an empty `coming_soon` show without
@@ -536,14 +536,14 @@ digest fails closed. The source-versus-show channel identity and frozen plan
 value are reconciled again before review and execution. Cancellation stores
 and audits only a purpose-bound
 reason digest. List responses are private/no-store and show-scoped; mutating
-routes remain super-admin-only. The APIs explicitly return zero-copy and
+routes remain admin-only. The APIs explicitly return zero-copy and
 zero-episode-mutation flags and have no R2, Queue, provider, redirect, or
 episode write path.
 
 Execution is a distinct staging-only capability. Production commits
 `RSS_IMPORT_EXECUTION_MODE=disabled`; staging additionally requires
 `staging_copy`, a dedicated AES-GCM `RSS_IMPORT_URL_SECRET`, recent
-Super-admin authentication, CSRF, an exact complete slug/language mapping, and
+admin authentication, CSRF, an exact complete slug/language mapping, and
 another full feed reconciliation. The source URL is sealed with an
 execution-specific purpose and additional-data context, retained for at most
 seven days, and never copied into Queue payloads, audit metadata, logs, or API
@@ -573,7 +573,7 @@ private R2 `HEAD` metadata. R2 checks have a five-request concurrency ceiling;
 source URLs and private object keys stay out of responses. Any missing or
 mismatched object, draft/upload identity drift, assigned delivery audio,
 publication revision, or queued publication/distribution work blocks
-approval. A recent Super-admin must submit the exact digest and explicit
+approval. A recent admin must submit the exact digest and explicit
 confirmation; D1 rechecks all database predicates in the conditional insert.
 The immutable approval then prevents execution/item edits.
 
@@ -581,7 +581,7 @@ Approval performs no R2, episode, publication, redirect, provider, email, ad,
 or billing mutation. Production fails closed before D1 or R2. The returned
 old-host checklist cannot activate a redirect and is always blocked on a
 separate owner attestation. That staging-only attestation requires exact
-old-feed re-entry, the current copy digest, recent Super-admin authentication,
+old-feed re-entry, the current copy digest, recent admin authentication,
 CSRF, three explicit confirmations, and one of two permanent redirect methods.
 It retains only purpose-bound old/new URL hashes and immutable evidence; no
 credential, signed URL, or provider payload is stored, and no host is
@@ -604,7 +604,7 @@ stale. Production returns unavailable before D1/R2, and neither preview nor
 creation contacts a host, mutates publication, changes DNS, or activates a
 new-feed tag or HTTP 301.
 
-Final redirect authorization is a separate recent-Super-admin,
+Final redirect authorization is a separate recent admin,
 same-origin-CSRF boundary and is also staging-only. It accepts only the exact
 fresh cutover packet and evidence digest plus explicit final-review,
 manual-action, rollback-plan, and zero-activation confirmations. D1 rechecks
@@ -849,7 +849,7 @@ prices, premium/free-mini flags, and the early-access default are projected.
 Local responsive artwork, wordmark, social card, source link, benefit copy,
 episode overrides, and episode fallback remain site-owned and are preserved.
 
-Publishing requires a show-scoped Super-admin session, CSRF, authentication
+Publishing requires a show-scoped admin session, CSRF, authentication
 within 15 minutes, the exact reviewed Git blob SHA, and the typed
 `PUBLISH_SHOW_CATALOG {show-id}` confirmation. Missing local presentation
 assets or either active USD premium price blocks publication. A fresh read is
@@ -861,7 +861,7 @@ to `live`; audit metadata records only SHAs and changed field names.
 ## Premium-price configuration boundary
 
 Monthly and annual USD configuration is separate from ordinary show settings.
-Readiness is Super-admin-only, and mutation additionally requires
+Readiness requires show admin access, and mutation additionally requires
 authentication within the last 15 minutes, same-origin CSRF, the exact current pair, the typed
 `CONFIGURE_SHOW_PRICES {show-id}` confirmation, and an annual discount. Both
 rows change in one conditional D1 statement and the audit insert is conditional
@@ -1012,7 +1012,7 @@ escaped WebVTT or SubRip text into a private/no-store attachment; no transcript
 text is audited or persisted by the download.
 
 Public clip selection remains separate from render readiness. Producer+ may
-prepare one current render, but only a recently authenticated super-admin may
+prepare one current render, but only a recently authenticated admin may
 approve or terminally withdraw it. The approval snapshots exact D1 and R2
 identity and repeats the current revision/object checks. Public metadata and
 range delivery require an enabled environment mode plus a published, due,
@@ -1082,7 +1082,7 @@ approve a working master, change delivery audio, or publish.
 
 ## Working-master and enhancement-preview boundary
 
-Working-master approval requires a current CSRF token and Super-admin role.
+Working-master approval requires a current CSRF token and admin role.
 The Worker re-heads R2 and D1 atomically rechecks the expected state revision,
 current completed upload, source object/ETag/bytes, zero-blocker successful QC,
 and current policy revision. Approval audit metadata contains only IDs,
@@ -1120,7 +1120,7 @@ report, then registers a deterministic private media/QC candidate. GitHub
 retains only content-free IDs, sizes, and digests after the manifest, source,
 render, and callback files are removed.
 
-Derivative promotion is a separate CSRF-protected Super-admin operation. D1
+Derivative promotion is a separate CSRF-protected admin operation. D1
 requires the derivative output to have a successful zero-blocker QC report
 under the current policy and to still descend from the current master. The
 Worker also re-heads R2, and the expected master revision is compared before
@@ -1164,7 +1164,7 @@ content-free evidence artifact.
 
 Authenticated admin media is show-scoped, credentialed, range-safe where
 applicable, `no-store`, `noindex`, and served only from ready/approved jobs.
-Approval requires fresh Super-admin authentication and re-heads both R2
+Approval requires fresh admin authentication and re-heads both R2
 objects before an atomic episode/job/audit mutation. D1 triggers repeat the
 current-master, complete-evidence, and exact-selected-audio checks if
 application code is bypassed. The public peaks route is available only for a
@@ -1190,7 +1190,7 @@ explicitly excludes running YouTube jobs. A Worker interruption or ambiguous
 provider result is quarantined as `reconciliation_required`; approval and
 generic retry cannot replay it. A committed provider ID is reused without R2
 or Google access if the surrounding root-job state later needs repair.
-Reconciliation requires recent Super-admin authentication and an exact
+Reconciliation requires recent admin authentication and an exact
 confirmation. Recording an upload calls Google again and accepts the provider
 ID only if channel and unlisted privacy match; recording no remaining video
 requires an explicit owner attestation and creates an audit event before the

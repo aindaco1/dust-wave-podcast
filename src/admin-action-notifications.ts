@@ -4,6 +4,7 @@ import {
 } from "@dustwave/worker-core/crypto";
 
 import {
+  SHOW_ADMINS,
   issueAdminLoginToken,
   type AdminRole
 } from "./admin-auth";
@@ -201,25 +202,25 @@ export const ALIGNMENT_REVIEW_EVIDENCE_SELECT = `
 
 const ACTION_DEFINITIONS: Record<AdminActionKind, ActionDefinition> = {
   alignment_review: {
-    roles: ["super_admin", "admin"],
+    roles: SHOW_ADMINS,
     step: "transcript",
     target: "alignment",
     evidenceSelect: ALIGNMENT_REVIEW_EVIDENCE_SELECT
   },
   working_master_decision: {
-    roles: ["super_admin"],
+    roles: SHOW_ADMINS,
     step: "media",
     target: "working_master",
     evidenceSelect: WORKING_MASTER_DECISION_EVIDENCE_SELECT
   },
   delivery_audio_approval: {
-    roles: ["super_admin"],
+    roles: SHOW_ADMINS,
     step: "media",
     target: "delivery_audio",
     evidenceSelect: DELIVERY_AUDIO_APPROVAL_EVIDENCE_SELECT
   },
   transcript_review: {
-    roles: ["super_admin", "admin"],
+    roles: SHOW_ADMINS,
     step: "transcript",
     target: "transcript_review",
     evidenceSelect: TRANSCRIPT_REVIEW_EVIDENCE_SELECT

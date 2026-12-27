@@ -1,6 +1,7 @@
 import { sha256Hex } from "@dustwave/worker-core/crypto";
 
 import {
+  SHOW_ADMINS,
   requireAdmin,
   requireRecentAdminAuthentication
 } from "./admin-auth";
@@ -145,7 +146,7 @@ export async function createAdminRssImportExecution(
   const evidence = await loadRssImportPlanEvidence(env.DB, planId);
   if (!evidence) return executionNotFound(request, env);
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true,
     showId: evidence.plan.show_id
   });

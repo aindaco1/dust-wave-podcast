@@ -8,6 +8,10 @@ Start with [Current state and next steps](docs/CURRENT_STATE.md) for the dated
 verification results and execution queue. The package version is `0.2.26`;
 package version alone does not identify the deployed Worker or prove readiness.
 
+## Dashboard permissions
+
+A global admin can create shows and use global tools, including subscriber and billing exports. A show admin can manage, approve and publish work for their assigned shows. Each approval checks the current assignment against the record’s show. User and role changes require a super-admin. Producers and analysts keep their existing permissions. Recent authentication, confirmations, provider switches and release checks still apply.
+
 ## Runtime and ownership
 
 - This repository owns the stateless Worker, D1 schema, R2 media contracts,

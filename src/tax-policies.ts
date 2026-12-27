@@ -2,6 +2,7 @@ import { sha256Hex } from "@dustwave/worker-core/crypto";
 import taxPolicyCandidates from "../config/tax-policy-candidates.json";
 
 import {
+  SHOW_ADMINS,
   requireAdmin,
   requireRecentAdminAuthentication
 } from "./admin-auth";
@@ -61,7 +62,7 @@ export async function getAdminShowTaxPolicy(
 ): Promise<Response> {
   const showId = validIdentifier(showIdValue, "showId");
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     showId
   });
   if (!auth.ok) return auth.response;
@@ -119,7 +120,7 @@ export async function configureAdminShowTaxPolicy(
 ): Promise<Response> {
   const showId = validIdentifier(showIdValue, "showId");
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true,
     showId
   });

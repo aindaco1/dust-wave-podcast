@@ -174,7 +174,7 @@ export async function getBillingReadiness(
   env: PodcastEnv
 ): Promise<Response> {
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"]
+    globalAdmin: true
   });
   if (!auth.ok) return auth.response;
   const expectedMode = String(env.STRIPE_MODE) === "live" ? "live" : "test";

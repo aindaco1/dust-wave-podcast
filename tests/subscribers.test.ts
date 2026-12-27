@@ -19,7 +19,7 @@ describe("subscriber administration", () => {
       version: "subscriber-admin-minimized-v1",
       includesEmail: false,
       includesAddress: false,
-      providerReferences: "super_admin_only"
+      providerReferences: "global_admin_only"
     });
     expect(payload.subscribers).toHaveLength(1);
     expect(payload.subscribers[0]).toMatchObject({
@@ -81,8 +81,8 @@ describe("subscriber administration", () => {
     expect(csv).not.toMatch(/email|address/i);
   });
 
-  it("requires a super-admin session before querying subscriber records", async () => {
-    const fixture = subscriberFixture({ role: "admin" });
+  it("requires a global grant before querying subscriber records", async () => {
+    const fixture = subscriberFixture({ role: "admin", showId:"one" });
     const response = await listAdminSubscribers(
       fixture.request("?showId=show_opera"),
       fixture.env
@@ -98,10 +98,10 @@ describe("subscriber administration", () => {
 });
 
 function subscriberFixture({
-  role = "super_admin",
+  role = "super_admin", showId = null,
   showTitle = "Ópera en la Selva"
 }: {
-  role?: "super_admin" | "admin";
+  role?: "super_admin" | "admin"; showId?: string | null;
   showTitle?: string;
 } = {}) {
   const queries: string[] = [];
@@ -195,7 +195,7 @@ function subscriberFixture({
         },
         async all() {
           if (query.includes("FROM admin_user_roles")) {
-            return { results: [{ role, show_id: null }] };
+            return { results: [{ role, show_id: showId }] };
           }
           if (query.includes("FROM subscriptions subscription")) {
             return { results: subscriptionRows };

@@ -1,4 +1,5 @@
 import {
+  SHOW_ADMINS,
   requireAdmin,
   requireRecentAdminAuthentication
 } from "./admin-auth";
@@ -90,7 +91,7 @@ export async function publishAdminShowSiteProjection(
 ): Promise<Response> {
   const showId = validIdentifier(showIdValue, "showId");
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true,
     showId
   });

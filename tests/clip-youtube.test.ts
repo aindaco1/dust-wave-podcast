@@ -12,6 +12,22 @@ afterEach(() => {
 });
 
 describe("controlled clip YouTube publication", () => {
+  it("rechecks the publication show when an admin assignment changes", async () => {
+    const grant = { role: "admin", show_id: "show_fixture" };
+    const fixture = await createFixture({ grant });
+    await createDraft(fixture.env);
+    const approve = () => handleRequest(adminRequest(
+      "/v1/admin/clip-youtube-publications/youtube_fixture/approve", {}
+    ), fixture.env);
+    grant.show_id = "different_show";
+    expect((await approve()).status).toBe(404);
+    expect(fixture.r2Heads).toBe(0);
+    expect(fixture.queuedJobs).toEqual([]);
+    grant.show_id = "show_fixture";
+    expect((await approve()).ok).toBe(true);
+    expect(fixture.publication?.status).toBe("dry_run");
+  });
+
   it("creates a private draft then records a recent-super-admin dry run", async () => {
     const fixture = await createFixture();
     const draft = await handleRequest(
@@ -394,11 +410,13 @@ function adminRequest(
 }
 
 async function createFixture({
+  grant = { role: "super_admin", show_id: null as string | null },
   youtubeMode = "dry_run",
   providerConfigured = false,
   recentAuthentication = true,
   queueFails = false
 }: {
+  grant?: { role: string; show_id: string | null };
   youtubeMode?: string;
   providerConfigured?: boolean;
   recentAuthentication?: boolean;
@@ -445,7 +463,7 @@ async function createFixture({
         async all() {
           if (query.includes("FROM admin_user_roles")) {
             return {
-              results: [{ role: "super_admin", show_id: null }]
+              results: [grant]
             };
           }
           return { results: [] };

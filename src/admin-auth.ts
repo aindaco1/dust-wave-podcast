@@ -54,6 +54,14 @@ export type IssuedAdminLoginToken = {
   loginUrl: string;
 };
 
+export const SHOW_ADMINS: AdminRole[] = ["super_admin", "admin"];
+
+export function isGlobalAdmin(identity: AdminIdentity): boolean {
+  return identity.roles.some(({ role, showId }) =>
+    role === "super_admin" || (role === "admin" && showId === null)
+  );
+}
+
 export function hasAdminRoleForShow(
   identity: AdminIdentity,
   allowedRoles?: AdminRole[],
@@ -495,10 +503,12 @@ export async function requireAdmin(
   env: PodcastEnv,
   {
     allowedRoles,
+    globalAdmin = false,
     requireCsrf = false,
     showId
   }: {
     allowedRoles?: AdminRole[];
+    globalAdmin?: boolean;
     requireCsrf?: boolean;
     showId?: string | null;
   } = {}
@@ -583,7 +593,7 @@ export async function requireAdmin(
   }
 
   const identity = await loadAdminIdentity(env.DB, session.admin_user_id);
-  if (!hasAdminRoleForShow(identity, allowedRoles, showId)) {
+  if ((globalAdmin && !isGlobalAdmin(identity)) || !hasAdminRoleForShow(identity, allowedRoles, showId)) {
     return {
       ok: false,
       response: privateJson(

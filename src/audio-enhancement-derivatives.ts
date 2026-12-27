@@ -27,6 +27,7 @@ import {
   prepareResolveWorkingMasterAction
 } from "./admin-action-notifications";
 import {
+  SHOW_ADMINS,
   hasAdminRoleForShow,
   requireAdmin,
   requireRecentAdminAuthentication,
@@ -82,7 +83,7 @@ const READ_ROLES: AdminRole[] = [
   "analyst"
 ];
 const EDIT_ROLES: AdminRole[] = ["super_admin", "admin", "producer"];
-const APPROVE_ROLES: AdminRole[] = ["super_admin"];
+const APPROVE_ROLES: AdminRole[] = SHOW_ADMINS;
 const FAILURE_CODES = new Set([
   "processor_failed",
   "source_invalid",
