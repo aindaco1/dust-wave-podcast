@@ -133,6 +133,9 @@
     },
     "production": {
       "name": "dust-wave-podcast",
+      "services": [
+        { "binding": "COMMUNITY_ACCESS", "service": "dustwave-community", "entrypoint": "CommunityAccess" }
+      ],
       "workers_dev": false,
       "preview_urls": false,
       "routes": [

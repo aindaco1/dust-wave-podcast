@@ -45,6 +45,7 @@ export interface AdminIdentity {
 export interface AdminAuthorization {
   identity: AdminIdentity;
   sessionTokenHash: string;
+  remainingSeconds?: number;
 }
 
 export type IssuedAdminLoginToken = {
@@ -95,7 +96,7 @@ function clearSessionCookie(env: PodcastEnv): string {
   return sessionCookie(env, "", 0);
 }
 
-async function emailLookupHash(env: PodcastEnv, email: string): Promise<string> {
+export async function emailLookupHash(env: PodcastEnv, email: string): Promise<string> {
   return hmacSha256(email, env.ADMIN_EMAIL_LOOKUP_PEPPER || "", "hex");
 }
 
@@ -324,6 +325,16 @@ export async function startAdminLogin(
   );
 }
 
+// Separate buckets keep linked login attempts from exhausting direct recovery.
+export async function allowAdminExchange(request: Request, env: PodcastEnv, secret: string, namespace: string) {
+  return consumePasswordlessRateLimit(
+    env.DB,
+    "admin_auth_rate_limit_buckets",
+    AUTH_RATE_LIMITS.exchangeClient,
+    await passwordlessClientHash(request, secret, namespace)
+  );
+}
+
 export async function exchangeAdminLogin(
   request: Request,
   env: PodcastEnv,
@@ -345,15 +356,8 @@ export async function exchangeAdminLogin(
       { status: 403 }
     );
   }
-  const clientAllowed = await consumePasswordlessRateLimit(
-    env.DB,
-    "admin_auth_rate_limit_buckets",
-    AUTH_RATE_LIMITS.exchangeClient,
-    await passwordlessClientHash(
-      request,
-      env.ADMIN_SESSION_SECRET,
-      "podcast-admin-auth-client"
-    )
+  const clientAllowed = await allowAdminExchange(
+    request, env, env.ADMIN_SESSION_SECRET, "podcast-admin-auth-client"
   );
   if (!clientAllowed) {
     return privateJson(
@@ -393,32 +397,64 @@ export async function exchangeAdminLogin(
     );
   }
 
-  const sessionToken = randomToken(32);
-  const csrfToken = randomToken(24);
-  const sessionTokenHash = await sha256Hex(`${env.ADMIN_SESSION_SECRET}:${sessionToken}`);
-  const csrfTokenHash = await sha256Hex(`${env.ADMIN_SESSION_SECRET}:${csrfToken}`);
-  await env.DB
-    .prepare(
-      `INSERT INTO admin_sessions (
-         token_hash, admin_user_id, csrf_token_hash, expires_at
-       ) VALUES (?, ?, ?, datetime('now', '+8 hours'))`
-    )
-    .bind(sessionTokenHash, consumed.admin_user_id, csrfTokenHash)
-    .run();
-  await env.DB
-    .prepare(
-      `UPDATE admin_users
-       SET
-         status = 'active',
-         activated_at = COALESCE(activated_at, datetime('now')),
-         last_authenticated_at = datetime('now'),
-         updated_at = datetime('now')
-       WHERE id = ?`
-    )
-    .bind(consumed.admin_user_id)
-    .run();
+  return issueAdminSession(request, env, consumed.admin_user_id);
+}
 
-  const identity = await loadAdminIdentity(env.DB, consumed.admin_user_id);
+async function pairingOptions(env: PodcastEnv, id: string, derived: boolean) {
+  if (!env.COMMUNITY_ACCESS || !env.DASHBOARD_PODCAST_EMAIL || !env.ADMIN_EMAIL_LOOKUP_PEPPER || derived) return {};
+  const eligible = await env.DB.prepare(`SELECT l.subject FROM admin_users u
+    LEFT JOIN community_links l ON l.admin_user_id=u.id
+    WHERE u.id=? AND u.email_lookup_hash=? AND u.status='active'`)
+    .bind(id, await emailLookupHash(env, normalizeEmail(env.DASHBOARD_PODCAST_EMAIL)))
+    .first<{subject: string | null}>();
+  return eligible ? { pairing: eligible.subject ? "linked" : "available" } : {};
+}
+
+// Separate the derived session namespace so a rollback cannot treat one as a direct login.
+function sessionHash(env: PodcastEnv, token: string) {
+  return sha256Hex(`${token.startsWith("dw.") ? "community:" : ""}${env.ADMIN_SESSION_SECRET}:${token}`);
+}
+
+export async function issueAdminSession(
+  request: Request, env: PodcastEnv, userId: string,
+  source?: { subject: string; reference: string; issuedAt: number }
+): Promise<Response> {
+  const age = SESSION_TTL_SECONDS - (source ? Math.ceil((Date.now() - source.issuedAt) / 1000) : 0);
+  if (age <= 0) return privateJson(request, env.ALLOWED_ORIGINS,
+    { error: "recent_authentication_required" }, { status: 403 });
+  const sessionToken = (source ? "dw." : "") + randomToken(32);
+  const csrfToken = randomToken(24);
+  const sessionTokenHash = await sessionHash(env, sessionToken);
+  const csrfTokenHash = await sha256Hex(`${env.ADMIN_SESSION_SECRET}:${csrfToken}`);
+  const issued = await env.DB.prepare(
+    `INSERT INTO admin_sessions (
+       token_hash, admin_user_id, csrf_token_hash, expires_at, community_subject, community_reference
+     ) SELECT ?, ?, ?, datetime('now', ?), ?, ?
+       WHERE ? IS NULL OR EXISTS (
+         SELECT 1 FROM community_links l JOIN admin_users u ON u.id=l.admin_user_id
+         WHERE l.subject=? AND u.id=? AND u.status='active'
+       )`
+  ).bind(
+    sessionTokenHash, userId, csrfTokenHash, `+${age} seconds`, source?.subject ?? null,
+    source?.reference ?? null, source?.subject ?? null, source?.subject ?? null, userId
+  ).run();
+  if (source && !issued.meta.changes) return privateJson(request, env.ALLOWED_ORIGINS,
+    { error: "unauthorized" }, { status: 401 });
+  if (!source) {
+    await env.DB
+      .prepare(
+        `UPDATE admin_users
+         SET
+           status = 'active',
+           activated_at = COALESCE(activated_at, datetime('now')),
+           last_authenticated_at = datetime('now'),
+           updated_at = datetime('now')
+         WHERE id = ?`
+      )
+      .bind(userId)
+      .run();
+  }
+  const identity = await loadAdminIdentity(env.DB, userId);
   return privateJson(
     request,
     env.ALLOWED_ORIGINS,
@@ -426,10 +462,11 @@ export async function exchangeAdminLogin(
       authenticated: true,
       identity,
       csrfToken,
-      expiresInSeconds: SESSION_TTL_SECONDS
+      expiresInSeconds: age,
+      ...await pairingOptions(env, userId, Boolean(source))
     },
     {
-      headers: { "set-cookie": sessionCookie(env, sessionToken) }
+      headers: { "set-cookie": sessionCookie(env, sessionToken, age) }
     }
   );
 }
@@ -478,20 +515,35 @@ export async function requireAdmin(
       )
     };
   }
-  const sessionTokenHash = await sha256Hex(`${env.ADMIN_SESSION_SECRET}:${sessionToken}`);
+  const sessionTokenHash = await sessionHash(env, sessionToken);
   const session = await env.DB
     .prepare(
-      `SELECT s.admin_user_id, s.csrf_token_hash
+      `SELECT s.admin_user_id, s.csrf_token_hash, s.community_subject, s.community_reference,
+              u.email_lookup_hash, unixepoch(s.expires_at) - unixepoch('now') AS remaining
        FROM admin_sessions s
        JOIN admin_users u ON u.id = s.admin_user_id
        WHERE s.token_hash = ?
          AND s.revoked_at IS NULL
+         AND (s.community_subject IS NULL OR EXISTS (SELECT 1 FROM community_links l
+           WHERE l.subject=s.community_subject AND l.admin_user_id=s.admin_user_id))
          AND s.expires_at > datetime('now')
          AND u.status = 'active'`
     )
     .bind(sessionTokenHash)
-    .first<{ admin_user_id: string; csrf_token_hash: string }>();
-  if (!session) {
+    .first<{ admin_user_id: string; csrf_token_hash: string; community_subject?: string; community_reference?: string; email_lookup_hash?: string; remaining?: number }>();
+  let valid = true;
+  if (session?.community_subject) {
+    try {
+      valid = Boolean(env.DASHBOARD_PODCAST_EMAIL && env.ADMIN_EMAIL_LOOKUP_PEPPER &&
+        env.COMMUNITY_ACCESS && session.community_reference &&
+        session.email_lookup_hash === await emailLookupHash(env, normalizeEmail(env.DASHBOARD_PODCAST_EMAIL)) &&
+        await env.COMMUNITY_ACCESS.active(session.community_subject, session.community_reference));
+    } catch {
+      return { ok: false, response: privateJson(request, env.ALLOWED_ORIGINS,
+        { error: "service_unavailable" }, { status: 503 }) };
+    }
+  }
+  if (!session || !valid) {
     return {
       ok: false,
       response: privateJson(
@@ -554,7 +606,7 @@ export async function requireAdmin(
     .run();
   return {
     ok: true,
-    authorization: { identity, sessionTokenHash }
+    authorization: { identity, sessionTokenHash, remainingSeconds: session.remaining }
   };
 }
 
@@ -573,7 +625,7 @@ export async function requireRecentAdminAuthentication(
     )
     .bind(adminUserId)
     .first<{ recent: number }>();
-  if (recent) return null;
+  if (recent && !getCookie(request, ADMIN_SESSION_COOKIE)?.startsWith("dw.")) return null;
   return privateJson(
     request,
     env.ALLOWED_ORIGINS,
@@ -635,8 +687,10 @@ export async function getAdminSession(
   return privateJson(request, env.ALLOWED_ORIGINS, {
     authenticated: true,
     identity: auth.authorization.identity,
+    ...await pairingOptions(env, auth.authorization.identity.id,
+      Boolean(getCookie(request, ADMIN_SESSION_COOKIE)?.startsWith("dw."))),
     csrfToken,
-    expiresInSeconds: SESSION_TTL_SECONDS
+    expiresInSeconds: auth.authorization.remainingSeconds ?? SESSION_TTL_SECONDS
   });
 }
 

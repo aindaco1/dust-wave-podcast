@@ -1,3 +1,4 @@
+import { communitySignIn } from "./community-sign-in";
 import {
   createAdminShow,
   createAdminEpisode,
@@ -817,6 +818,9 @@ async function routeRequest(
   }
   if (url.pathname === MEMBER_POOL_REDEMPTION_PATH && method === "POST") {
     return redeemPoolCode(request, env);
+  }
+  if (method === "POST" && url.pathname.startsWith("/v1/admin/community/")) {
+    return communitySignIn(request, env, url.pathname.slice("/v1/admin/community/".length), await readJsonObject(request));
   }
   if (url.pathname === "/v1/admin/auth/start" && method === "POST") {
     return startAdminLogin(request, env, await readJsonObject(request));
