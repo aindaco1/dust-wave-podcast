@@ -36,6 +36,10 @@ describe("Resend magic-link delivery evidence", () => {
     expect(payload.headers).toMatchObject({ "Auto-Submitted": "auto-generated" });
     expect(payload.subject).toBe("Tu enlace de acceso a Dust Wave Podcasts");
     expect(String(payload.html)).toContain("Acceder a Podcasts");
+    expect(String(payload.html)).toContain('lang="es"');
+    expect(String(payload.html)).toContain("dust-wave-square.png");
+    expect(String(payload.html).match(/href=/g)).toHaveLength(1);
+    expect(String(payload.html)).toContain(`href="${String(payload.text).split("\n\n")[1]}"`);
     expect(String(payload.html)).not.toContain("Sign in to Podcasts");
   });
 
