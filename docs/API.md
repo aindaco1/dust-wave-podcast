@@ -328,6 +328,31 @@ direct link in both HTML and plain text.
 Login tokens expire after 15 minutes and are single-use. Sessions expire after
 8 hours. Raw administrator email addresses are not stored in Podcast D1.
 
+### Optional Community login
+
+Apply `0090_community_sign_in.sql` before this build. The private
+`COMMUNITY_ACCESS` binding targets the Community Worker's `CommunityAccess`
+entry point in production only. Without that binding or the
+`DASHBOARD_PODCAST_EMAIL` secret, the pilot routes return 404. The secret
+selects one existing account through its normal email lookup. It creates no
+new role. Keep direct login available for recovery and sensitive operations.
+
+The site calls `POST /v1/admin/community/` with these path suffixes. All four
+require the configured origin and JSON.
+
+| Suffix | Contract |
+|---|---|
+| `challenge` | Sets a 60-second HttpOnly cookie and returns a challenge for the signed-in Community user. |
+| `link` | Exchanges a one-use Community proof and requires direct Podcast login, both under 15 minutes old, plus Podcast CSRF. |
+| `login` | Requires a bound proof, a current link and active grants. Refuses an existing Podcast cookie. A derived session cannot outlive eight hours from the original sign-in. |
+| `unlink` | Requires fresh direct Podcast authentication and CSRF. Deletes the link and revokes derived sessions. |
+
+Every derived request rechecks the source session, link, account and show
+scope. Source outages leave direct authentication available. Account suspension
+or an email lookup change removes the link. Audit events record link and unlink
+without credentials. To roll back, unset the pilot secret and revoke derived
+sessions before restoring the prior Worker. Retain the additive migration.
+
 ### Super-admin lifecycle
 
 All lifecycle mutations require a `super_admin` session, same-origin CSRF, and

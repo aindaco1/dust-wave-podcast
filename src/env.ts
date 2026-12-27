@@ -11,6 +11,13 @@ export type PodcastEnv = Env & {
   ADMIN_EMAIL_LOOKUP_PEPPER?: string;
   PODCAST_ACTION_EMAIL?: string;
   ADMIN_SESSION_SECRET?: string;
+  DASHBOARD_PODCAST_EMAIL?: string;
+  COMMUNITY_ACCESS?: {
+    redeem(ticket: string, challenge: string, purpose: string): Promise<{
+      subject: string; reference: string; issuedAt: number
+    } | null>;
+    active(subject: string, reference: string): Promise<boolean>;
+  };
   ADMIN_TURNSTILE_REQUIRED?: string;
   GITHUB_OWNER?: string;
   GITHUB_REF?: string;
