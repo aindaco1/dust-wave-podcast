@@ -83,7 +83,7 @@ export async function listAdminSubscribers(
     ? validIdentifier(cursorValue, "cursor")
     : null;
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"]
+    globalAdmin: true
   });
   if (!auth.ok) return auth.response;
 
@@ -169,7 +169,7 @@ export async function listAdminSubscribers(
       version: "subscriber-admin-minimized-v1",
       includesEmail: false,
       includesAddress: false,
-      providerReferences: "super_admin_only"
+      providerReferences: "global_admin_only"
     },
     pagination: {
       limit,

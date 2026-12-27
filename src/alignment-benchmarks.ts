@@ -107,7 +107,7 @@ export async function submitAdminAlignmentBenchmark(
   env: PodcastEnv
 ): Promise<Response> {
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    globalAdmin: true,
     requireCsrf: true
   });
   if (!auth.ok) return auth.response;

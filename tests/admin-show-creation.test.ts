@@ -153,8 +153,14 @@ describe("admin show creation", () => {
     });
   });
 
-  it("allows only Super-admins to establish a show identity", async () => {
+  it("permits global admins to establish a show identity", async () => {
     fixture = await showCreationFixture({ role: "admin" });
+    const response = await handleRequest(showRequest(showBody()), fixture.env);
+    expect(response.status).toBe(201);
+  });
+
+  it("keeps producers from creating shows", async () => {
+    fixture = await showCreationFixture({ role: "producer" });
     const response = await handleRequest(showRequest(showBody()), fixture.env);
 
     expect(response.status).toBe(403);
@@ -312,7 +318,7 @@ describe("admin show creation", () => {
     ).get(show.id)).toEqual({ count: 0 });
   });
 
-  it("requires a Super-admin, recent authentication, and exact delete confirmation", async () => {
+  it("requires an admin, recent authentication, and exact delete confirmation", async () => {
     fixture = await showCreationFixture();
     const created = await handleRequest(showRequest(showBody()), fixture.env);
     const { show } = await created.json() as { show: { id: string } };
@@ -329,7 +335,7 @@ describe("admin show creation", () => {
     });
 
     fixture.sqlite.prepare(
-      "UPDATE admin_user_roles SET role = 'admin' WHERE id = 'role_show_creator'"
+      "UPDATE admin_user_roles SET role = 'producer' WHERE id = 'role_show_creator'"
     ).run();
     const forbidden = await handleRequest(deleteShowRequest(
       show.id,
@@ -360,7 +366,7 @@ describe("admin show creation", () => {
 
 async function showCreationFixture({
   role = "super_admin"
-}: { role?: "super_admin" | "admin" } = {}) {
+}: { role?: "super_admin" | "admin" | "producer" } = {}) {
   const sqlite = migratedSqlite();
   const db = sqliteD1(sqlite);
   sqlite.prepare(

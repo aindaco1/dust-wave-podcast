@@ -1,4 +1,5 @@
 import {
+  SHOW_ADMINS,
   requireAdmin,
   requireRecentAdminAuthentication
 } from "./admin-auth";
@@ -94,7 +95,7 @@ export async function getAdminShowPremiumPrices(
 ): Promise<Response> {
   const showId = validIdentifier(showIdValue, "showId");
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     showId
   });
   if (!auth.ok) return auth.response;
@@ -114,7 +115,7 @@ export async function configureAdminShowPremiumPrices(
 ): Promise<Response> {
   const showId = validIdentifier(showIdValue, "showId");
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true,
     showId
   });

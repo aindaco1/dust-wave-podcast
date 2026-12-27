@@ -1,6 +1,7 @@
 import { sha256Hex } from "@dustwave/worker-core/crypto";
 
 import {
+  SHOW_ADMINS,
   requireAdmin,
   requireRecentAdminAuthentication
 } from "./admin-auth";
@@ -317,7 +318,7 @@ export async function createAdminRssImportReconciliation(
   const execution = await loadRssImportExecutionEvidence(env.DB, planId);
   if (!execution) return reconciliationNotFound(request, env);
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true,
     showId: execution.execution.show_id
   });
@@ -556,7 +557,7 @@ export async function createAdminRssImportRedirectAttestation(
   const execution = await loadRssImportExecutionEvidence(env.DB, planId);
   if (!execution) return reconciliationNotFound(request, env);
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true,
     showId: execution.execution.show_id
   });
@@ -825,7 +826,7 @@ export async function createAdminRssImportCutoverPacket(
   const execution = await loadRssImportExecutionEvidence(env.DB, planId);
   if (!execution) return reconciliationNotFound(request, env);
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true,
     showId: execution.execution.show_id
   });
@@ -1088,7 +1089,7 @@ export async function createAdminRssImportRedirectActivationApproval(
   const execution = await loadRssImportExecutionEvidence(env.DB, planId);
   if (!execution) return reconciliationNotFound(request, env);
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true,
     showId: execution.execution.show_id
   });

@@ -30,7 +30,7 @@ export async function getAdminLaunchLab(
     }, { status: 404 });
   }
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"]
+    globalAdmin: true
   });
   if (!auth.ok) return auth.response;
 
@@ -72,7 +72,7 @@ export async function openAdminLaunchLabHostedCheckout(
     }, { status: 404 });
   }
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    globalAdmin: true,
     requireCsrf: true
   });
   if (!auth.ok) return auth.response;

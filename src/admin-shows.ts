@@ -101,7 +101,7 @@ export async function createAdminShow(
   env: PodcastEnv
 ): Promise<Response> {
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    globalAdmin: true,
     requireCsrf: true
   });
   if (!auth.ok) return auth.response;
@@ -399,7 +399,8 @@ export async function deleteAdminShow(
 ): Promise<Response> {
   const showId = validIdentifier(showIdValue, "showId");
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: [...SHOW_EDIT_ROLES],
+    showId,
     requireCsrf: true
   });
   if (!auth.ok) return auth.response;

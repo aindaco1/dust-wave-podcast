@@ -104,7 +104,7 @@ noindex/nosniff, and body-free `HEAD`.
 Public clip projection is independently fail-closed behind
 `CLIP_PUBLICATION_MODE`. The committed staging value is `staging_preview`;
 production is `disabled`. Producer+ may prepare only a current ready render,
-and a recently authenticated super-admin must approve its exact clip revision,
+and a recently authenticated admin must approve its exact clip revision,
 render ID, object key/bytes/ETag/SHA-256/MIME/dimensions/duration, and processor
 manifest digest. The public routes additionally require the episode to be
 published, due, public/free-mini/early-access, and backed by ready media.
@@ -224,7 +224,7 @@ and currently approved rate are unchanged, changed, invalid, missing, or
 misconfigured. It does not update a Stripe Customer, Subscription, Invoice, or
 Tax Rate.
 
-`GET /v1/admin/billing/tax-evidence` is Super-admin-only, private/no-store, and
+`GET /v1/admin/billing/tax-evidence` is global admin-only, private/no-store, and
 bounded to 1–500 most-recent rows (`250` by default). Optional `showId` filters
 the indexed query. `format=csv` returns the same non-PII allowlist with
 spreadsheet-formula neutralization and a safe attachment filename; JSON is the
@@ -264,7 +264,7 @@ position, so seeking alone cannot advance a milestone.
 
 ### Subscriber administration
 
-`GET /v1/admin/subscribers` is Super-admin-only and returns a keyset-paginated
+`GET /v1/admin/subscribers` is global admin-only and returns a keyset-paginated
 view of the aggregate subscription plus its independent Stripe, Pool, and
 manual entitlement sources. Optional `showId`, `status`, and `provider`
 filters are allowlisted. JSON pages are limited to 100 records; `format=csv`
@@ -274,7 +274,7 @@ The response deliberately excludes email hashes, email values, encrypted
 email fields, addresses, feed tokens, login tokens, and session tokens. It
 includes internal listener/subscription IDs, show and plan identity, aggregate
 and per-source states, period bounds, private-feed and announcement-consent
-booleans, and Super-admin-only provider customer/subscription references.
+booleans, and global admin-only provider customer/subscription references.
 Every response is credentialed, private/no-store, noindex, and no-referrer.
 
 Notification preference writes require the same listener cookie, site origin,
@@ -395,31 +395,33 @@ path, Podcast GUID, and original creation request can never be reused. It does
 not delete a website catalog entry or artwork assets; any show with history
 must be archived instead.
 
+A global admin has an unrestricted admin grant or the super-admin role. Show administrators have the same editorial authority for their assigned shows. A global analyst or producer grant cannot extend a show admin grant to other shows.
+
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
 | `GET` | `/v1/admin/shows` | analyst+ | Show overview, including the read-only immutable Podcasting 2.0 channel GUID |
-| `POST` | `/v1/admin/shows` | recently authenticated super-admin | Create one private `coming_soon` show with permanent server-derived page, feed, and Podcasting 2.0 identity; never publishes or provisions the website |
-| `DELETE` | `/v1/admin/shows/{id}` | recently authenticated super-admin | Delete only a pristine admin-created `coming_soon` shell after exact confirmation; preserve its retired identity and audit evidence, and block any show with history |
+| `POST` | `/v1/admin/shows` | recently authenticated global admin | Create one private `coming_soon` show with permanent server-derived page, feed, and Podcasting 2.0 identity; never publishes or provisions the website |
+| `DELETE` | `/v1/admin/shows/{id}` | recently authenticated admin+ | Delete only a pristine admin-created `coming_soon` shell after exact confirmation; preserve its retired identity and audit evidence, and block any show with history |
 | `PATCH` | `/v1/admin/shows/{id}` | admin+ | Editable show metadata; artwork must be canonical HTTPS and the optional channel destination must be a canonical YouTube channel URL |
 | `GET` | `/v1/admin/shows/{id}/site-projection` | admin+ | Compare Worker-owned show metadata with the configured site catalog ref without writing |
-| `POST` | `/v1/admin/shows/{id}/site-projection` | recently authenticated super-admin | Recompute and SHA-bind the reviewed site-catalog projection; dry-run unless GitHub publishing is explicitly live |
-| `GET` | `/v1/admin/shows/{id}/premium-prices` | super-admin | Read the non-secret monthly/annual USD configuration, provider readiness, and pre-launch mutation blockers |
-| `PATCH` | `/v1/admin/shows/{id}/premium-prices` | recently authenticated super-admin | Atomically configure both pre-launch USD prices with optimistic values and exact confirmation; clears stale provider Price links but never mutates Stripe |
-| `GET` | `/v1/admin/shows/{id}/tax-policy` | super-admin | Read assigned, mode-bound tax-policy evidence and any checked-in unapproved candidate without exposing Stripe Tax Rate IDs |
-| `PUT` | `/v1/admin/shows/{id}/tax-policy` | recently authenticated super-admin | Idempotently create and attest an exact manual Stripe Tax Rate, then atomically approve and assign its immutable policy version after exact typed confirmation; does not enable Checkout |
-| `POST` | `/v1/admin/shows/{id}/rss-import/preview` | recently authenticated super-admin | Fetch and sanitize one explicitly authorized public HTTPS RSS feed without importing episodes or media |
-| `POST` | `/v1/admin/shows/{id}/rss-import/podcast-guid` | recently authenticated super-admin | Deliberately assign a previewed source channel GUID once to an empty coming-soon show |
+| `POST` | `/v1/admin/shows/{id}/site-projection` | recently authenticated admin+ | Recompute and SHA-bind the reviewed site-catalog projection; dry-run unless GitHub publishing is explicitly live |
+| `GET` | `/v1/admin/shows/{id}/premium-prices` | admin+ | Read the non-secret monthly/annual USD configuration, provider readiness, and pre-launch mutation blockers |
+| `PATCH` | `/v1/admin/shows/{id}/premium-prices` | recently authenticated admin+ | Atomically configure both pre-launch USD prices with optimistic values and exact confirmation; clears stale provider Price links but never mutates Stripe |
+| `GET` | `/v1/admin/shows/{id}/tax-policy` | admin+ | Read assigned, mode-bound tax-policy evidence and any checked-in unapproved candidate without exposing Stripe Tax Rate IDs |
+| `PUT` | `/v1/admin/shows/{id}/tax-policy` | recently authenticated admin+ | Idempotently create and attest an exact manual Stripe Tax Rate, then atomically approve and assign its immutable policy version after exact typed confirmation; does not enable Checkout |
+| `POST` | `/v1/admin/shows/{id}/rss-import/preview` | recently authenticated admin+ | Fetch and sanitize one explicitly authorized public HTTPS RSS feed without importing episodes or media |
+| `POST` | `/v1/admin/shows/{id}/rss-import/podcast-guid` | recently authenticated admin+ | Deliberately assign a previewed source channel GUID once to an empty coming-soon show |
 | `GET` | `/v1/admin/shows/{id}/rss-import/plans` | analyst+ | List the ten most recent show-scoped immutable migration plans and selected evidence |
-| `POST` | `/v1/admin/shows/{id}/rss-import/plans` | recently authenticated super-admin | Re-fetch and freeze one exact 1–25 episode selection without copying media or creating episodes |
-| `POST` | `/v1/admin/rss-import/plans/{id}/review` | recently authenticated super-admin | Re-fetch and reconcile the exact feed, selection, and metadata before marking the zero-copy plan reviewed |
-| `POST` | `/v1/admin/rss-import/plans/{id}/cancel` | recently authenticated super-admin | Terminally cancel a plan while retaining only a digest of the internal reason |
+| `POST` | `/v1/admin/shows/{id}/rss-import/plans` | recently authenticated admin+ | Re-fetch and freeze one exact 1–25 episode selection without copying media or creating episodes |
+| `POST` | `/v1/admin/rss-import/plans/{id}/review` | recently authenticated admin+ | Re-fetch and reconcile the exact feed, selection, and metadata before marking the zero-copy plan reviewed |
+| `POST` | `/v1/admin/rss-import/plans/{id}/cancel` | recently authenticated admin+ | Terminally cancel a plan while retaining only a digest of the internal reason |
 | `GET` | `/v1/admin/rss-import/plans/{id}/execution` | analyst+ | Read private-copy/draft evidence and whether this environment permits execution |
-| `POST` | `/v1/admin/rss-import/plans/{id}/execution` | recently authenticated super-admin | Staging-only exact-feed reconciliation and immutable queueing of private source-audio copies plus unpublished draft episodes |
+| `POST` | `/v1/admin/rss-import/plans/{id}/execution` | recently authenticated admin+ | Staging-only exact-feed reconciliation and immutable queueing of private source-audio copies plus unpublished draft episodes |
 | `GET` | `/v1/admin/rss-import/plans/{id}/reconciliation` | analyst+ | Recompute content-free exact-copy, draft-identity, source-upload, private-R2, and zero-publication evidence plus a non-activating old-host checklist |
-| `POST` | `/v1/admin/rss-import/plans/{id}/reconciliation` | recently authenticated super-admin | Immutably approve one unchanged staging copy snapshot without publishing, modifying R2, or activating a redirect |
-| `POST` | `/v1/admin/rss-import/plans/{id}/redirect-attestation` | recently authenticated super-admin | Record immutable hash-only evidence of old-host control and the expected permanent redirect method without contacting or changing the host |
-| `POST` | `/v1/admin/rss-import/plans/{id}/cutover-packet` | recently authenticated super-admin | Freeze exact current-revision RSS/News, post-publication feed validation, 10-directory recovery/re-observation, and owner-control evidence without activating a redirect |
-| `POST` | `/v1/admin/rss-import/plans/{id}/redirect-activation-approval` | recently authenticated super-admin | Approve one exact fresh cutover packet for a later manual owner/provider action after final review and rollback acknowledgement; performs no activation |
+| `POST` | `/v1/admin/rss-import/plans/{id}/reconciliation` | recently authenticated admin+ | Immutably approve one unchanged staging copy snapshot without publishing, modifying R2, or activating a redirect |
+| `POST` | `/v1/admin/rss-import/plans/{id}/redirect-attestation` | recently authenticated admin+ | Record immutable hash-only evidence of old-host control and the expected permanent redirect method without contacting or changing the host |
+| `POST` | `/v1/admin/rss-import/plans/{id}/cutover-packet` | recently authenticated admin+ | Freeze exact current-revision RSS/News, post-publication feed validation, 10-directory recovery/re-observation, and owner-control evidence without activating a redirect |
+| `POST` | `/v1/admin/rss-import/plans/{id}/redirect-activation-approval` | recently authenticated admin+ | Approve one exact fresh cutover packet for a later manual owner/provider action after final review and rollback acknowledgement; performs no activation |
 | `GET` | `/v1/admin/shows/{id}/audio-qc-policy` | analyst+ | Read the show-scoped source-audio thresholds before or after episodes exist |
 | `PATCH` | `/v1/admin/shows/{id}/audio-qc-policy` | admin+ | Optimistically replace show-scoped source-audio measurement thresholds |
 | `POST` | `/v1/admin/shows/{id}/marketing/announcements/dry-run` | producer+ | Review one consent-filtered, paired-language announcement without sending |
@@ -434,27 +436,27 @@ must be archived instead.
 | `PATCH` | `/v1/admin/episodes/{id}` | producer+ | Edit episode metadata |
 | `POST` | `/v1/admin/episodes/{id}/publish` | producer+ | Idempotent snapshot-aware publish/schedule; blocker override requires recently authenticated admin+ |
 | `POST` | `/v1/admin/episodes/{id}/youtube` | producer+ | Staging-only immutable full-episode YouTube draft for the exact current publication revision and completed MP4 |
-| `POST` | `/v1/admin/episode-youtube-publications/{id}/approve` | recently authenticated super-admin | Record the default dry run or queue one explicitly enabled unlisted full-episode controlled test |
-| `POST` | `/v1/admin/episode-youtube-publications/{id}/reconcile` | recently authenticated super-admin | Verify and commit an uncertain unlisted provider ID, or explicitly attest that no channel video remains |
+| `POST` | `/v1/admin/episode-youtube-publications/{id}/approve` | recently authenticated admin+ | Record the default dry run or queue one explicitly enabled unlisted full-episode controlled test |
+| `POST` | `/v1/admin/episode-youtube-publications/{id}/reconcile` | recently authenticated admin+ | Verify and commit an uncertain unlisted provider ID, or explicitly attest that no channel video remains |
 | `GET` | `/v1/admin/episodes/{id}/readiness` | analyst+ | Stable exact-evidence snapshot plus the environment's `legacy`, `shadow`, or `enforce` gate projection |
 | `GET` | `/v1/admin/episodes/{id}/audio-qc` | analyst+ | Current source/policy, up to 20 private QC summaries, and the latest bounded full report |
 | `POST` | `/v1/admin/episodes/{id}/audio-qc` | producer+ | Staging-only queue of one exact source/policy manifest; does not modify or publish audio |
 | `GET` | `/v1/admin/episodes/{id}/audio-master` | analyst+ | Current revisioned working master, eligible zero-blocker source, immutable history, presets, and private previews |
-| `POST` | `/v1/admin/episodes/{id}/audio-master/approve-source` | super-admin | Optimistically approve the exact current source/QC evidence as a new master revision |
+| `POST` | `/v1/admin/episodes/{id}/audio-master/approve-source` | admin+ | Optimistically approve the exact current source/QC evidence as a new master revision |
 | `POST` | `/v1/admin/episodes/{id}/audio-enhancement-previews` | producer+ | Staging-only queue of a curated, bounded, private A/B preview |
 | `GET` | `/v1/admin/episodes/{id}/audio-enhancement-derivatives` | analyst+ | Show-scoped full-length derivative state and QC evidence |
 | `POST` | `/v1/admin/episodes/{id}/audio-enhancement-derivatives` | producer+ | Staging-only queue from one ready preview and the exact current master |
 | `GET`, `HEAD` | `/v1/admin/audio-enhancements/{jobId}/media/{original\|enhanced}` | analyst+ | Show-scoped, range-safe, no-store preview or download |
 | `GET`, `HEAD` | `/v1/admin/audio-enhancement-derivatives/{jobId}/media` | analyst+ | Show-scoped, range-safe, no-store full derivative preview or download |
-| `POST` | `/v1/admin/audio-enhancement-derivatives/{jobId}/approve` | recently authenticated super-admin | Promote an exact current, zero-blocker QC candidate to a new working-master revision |
-| `POST` | `/v1/admin/audio-enhancement-derivatives/{jobId}/reject` | recently authenticated super-admin | Close an exact current, zero-blocker QC candidate without changing the working master |
+| `POST` | `/v1/admin/audio-enhancement-derivatives/{jobId}/approve` | recently authenticated admin+ | Promote an exact current, zero-blocker QC candidate to a new working-master revision |
+| `POST` | `/v1/admin/audio-enhancement-derivatives/{jobId}/reject` | recently authenticated admin+ | Close an exact current, zero-blocker QC candidate without changing the working master |
 | `GET` | `/v1/admin/episodes/{id}/delivery-audio-jobs` | analyst+ | Current-master delivery state, bounded waveform evidence, and staging processor availability |
 | `POST` | `/v1/admin/episodes/{id}/delivery-audio-jobs` | producer+ | Staging-only queue of an exact current-master MP3 and player-peaks render |
 | `GET`, `HEAD` | `/v1/admin/delivery-audio-jobs/{jobId}/media` | analyst+ | Show-scoped, range-safe, no-store normalized-audio preview or download |
 | `GET`, `HEAD` | `/v1/admin/delivery-audio-jobs/{jobId}/peaks` | analyst+ | Show-scoped, no-store validated player-peaks JSON |
-| `POST` | `/v1/admin/delivery-audio-jobs/{jobId}/approve` | recently authenticated super-admin | Atomically select exact current-master audio and peaks for the episode |
+| `POST` | `/v1/admin/delivery-audio-jobs/{jobId}/approve` | recently authenticated admin+ | Atomically select exact current-master audio and peaks for the episode |
 | `GET` | `/v1/admin/distribution?showId={id}` | analyst+ | Show-scoped 10+ directory setup/readiness registry and canonical feed |
-| `GET` | `/v1/admin/subscribers` | super-admin | Bounded privacy-minimized aggregate and multi-source subscriber operations view as JSON or CSV |
+| `GET` | `/v1/admin/subscribers` | global admin | Bounded privacy-minimized aggregate and multi-source subscriber operations view as JSON or CSV |
 | `GET` | `/v1/admin/episodes/{id}/distribution` | analyst+ | Latest immutable RSS/News/YouTube jobs plus per-directory state for one role-scoped episode |
 
 Processor readiness responses reuse one environment projection. Their `mode`
@@ -470,7 +472,7 @@ projection rather than maintaining processor-specific UI policy.
 | `GET` | `/v1/admin/episodes/{id}/transcription-jobs` | analyst+ | Current working-master/source-language readiness and up to 20 immutable transcription jobs |
 | `POST` | `/v1/admin/episodes/{id}/transcription-jobs` | producer+ | Idempotently queue the explicit source language against an exact approved working master |
 | `GET` | `/v1/admin/alignment-benchmarks` | analyst+ | Latest 20 content-free bilingual benchmark summaries plus required runner identity and input limits |
-| `POST` | `/v1/admin/alignment-benchmarks` | recent super-admin | Validate, evaluate, and privately record one closed-schema, pinned-runner benchmark submission |
+| `POST` | `/v1/admin/alignment-benchmarks` | recent global admin | Validate, evaluate, and privately record one closed-schema, pinned-runner benchmark submission |
 | `GET` | `/v1/admin/episodes/{id}/alignments` | analyst+ | Exact approved-transcript/current-master candidates, up to 30 immutable alignment jobs, workflow identity, and H1 gate state |
 | `POST` | `/v1/admin/episodes/{id}/alignments` | producer+ | Staging-only idempotent queue of one exact English/Spanish transcript/master/adapter/runner fingerprint |
 | `POST` | `/v1/admin/episodes/{id}/alignments/{jobId}/approve` | admin+ | Approve only a current, structurally eligible result with an exact passed clean bilingual benchmark |
@@ -495,18 +497,18 @@ projection rather than maintaining processor-specific UI policy.
 | `POST` | `/v1/admin/clips/{clipId}/render` | producer+ | Queue one exact private render contract and return its processor manifest |
 | `GET`, `HEAD` | `/v1/admin/clip-renders/{renderId}/captions.{vtt\|srt}` | analyst+ | Download checksum-bound relative WebVTT or SubRip rebuilt from the exact approved caption manifest |
 | `POST` | `/v1/admin/clip-renders/{renderId}/publication` | producer+ | Prepare one staging-preview public selection from exact current render/R2 evidence |
-| `POST` | `/v1/admin/clip-publications/{id}/approve` | recently authenticated super-admin | Approve one exact selection without bypassing episode release visibility |
-| `POST` | `/v1/admin/clip-publications/{id}/withdraw` | recently authenticated super-admin | Terminally withdraw the selection and audit the action |
+| `POST` | `/v1/admin/clip-publications/{id}/approve` | recently authenticated admin+ | Approve one exact selection without bypassing episode release visibility |
+| `POST` | `/v1/admin/clip-publications/{id}/withdraw` | recently authenticated admin+ | Terminally withdraw the selection and audit the action |
 | `POST` | `/v1/admin/clip-renders/{renderId}/youtube` | producer+ | Staging-only immutable private/unlisted YouTube test draft for a current ready render |
-| `POST` | `/v1/admin/clip-youtube-publications/{id}/approve` | recently authenticated super-admin | Record the default dry run or queue the explicitly enabled controlled test |
+| `POST` | `/v1/admin/clip-youtube-publications/{id}/approve` | recently authenticated admin+ | Record the default dry run or queue the explicitly enabled controlled test |
 | `GET` | `/v1/admin/distribution` | analyst+ | Directory registry |
 | `GET` | `/v1/admin/episodes/{id}/distribution` | analyst+ | Per-episode destination state |
 | `POST` | `/v1/admin/uploads` | producer+ | Start R2 multipart upload |
 | `PUT` | `/v1/admin/uploads/{id}/parts/{n}` | producer+ | Stream one upload part |
 | `POST` | `/v1/admin/uploads/{id}/complete` | producer+ | Verify and complete upload |
 | `DELETE` | `/v1/admin/uploads/{id}` | producer+ | Abort an incomplete upload |
-| `GET` | `/v1/admin/billing/readiness` | super-admin | Non-secret provider/tax readiness |
-| `GET` | `/v1/admin/billing/tax-evidence` | super-admin | Bounded non-PII invoice/tax reconciliation evidence as JSON or CSV |
+| `GET` | `/v1/admin/billing/readiness` | global admin | Non-secret provider/tax readiness |
+| `GET` | `/v1/admin/billing/tax-evidence` | global admin | Bounded non-PII invoice/tax reconciliation evidence as JSON or CSV |
 | `POST` | `/v1/admin/ads/preview` | analyst+ | Read-only sponsor decision preview |
 
 The upload initializer recommends uniform 8 MiB parts. This remains above
@@ -579,7 +581,7 @@ Execution is a separate, fail-closed boundary. It is available only with
 accepts exactly an execution ID, the re-entered feed URL, both reviewed
 digests, `executionConfirmed: true`, and one exact target slug/source-language
 mapping for every selected identity. It requires a reviewed plan, recent
-Super-admin authentication, same-origin CSRF, unused show-local slugs, and one
+admin authentication, same-origin CSRF, unused show-local slugs, and one
 more byte/metadata reconciliation before D1 and Queue work are created.
 
 The URL is purpose-bound AES-GCM ciphertext in D1 for at most seven days. Queue
@@ -606,7 +608,7 @@ for any imported draft. R2 lookups are bounded to five concurrent requests and
 neither endpoint returns source URLs or private object keys.
 
 Approval accepts exactly `reconciliationId`, `expectedEvidenceSha256`, and
-`reconciliationConfirmed: true`; it requires recent Super-admin
+`reconciliationConfirmed: true`; it requires recent admin
 authentication and same-origin CSRF. The conditional insert revalidates the
 D1 draft/upload/no-publication predicates, is idempotent only for the same
 identifier and digest, and locks the execution and items against later
@@ -649,7 +651,7 @@ directories must have a later observation.
 
 Creation accepts exactly `packetId`, `expectedEvidenceSha256`,
 `ownerReviewConfirmed: true`, and `noActivationConfirmed: true`. It requires
-recent Super-admin authentication and same-origin CSRF, guards the write with
+recent admin authentication and same-origin CSRF, guards the write with
 the current show and episode evidence versions, and stores only immutable
 hashes, counts, revisions, timestamps, and administrator identity. Exact
 retries are idempotent; semantic duplication conflicts; later publication,
@@ -1242,7 +1244,7 @@ render; no object key or public media URL is included.
 The same library row exposes only bounded public-selection state
 (ID/slug/title/status/timestamps and whether its immutable evidence is still
 current). Draft creation verifies R2 before storing an exact private snapshot.
-Approval and withdrawal require a fresh super-admin session and are audited.
+Approval and withdrawal require a fresh admin session and are audited.
 There is at most one selection per render and one slug per show/episode.
 
 ### Controlled YouTube clip test
@@ -1256,7 +1258,7 @@ runtime's configured launch channel. The only accepted privacy values are
 `private` and `unlisted`.
 
 One render has at most one provider-publication record. With the committed
-`YOUTUBE_PUBLISH_MODE=dry_run`, a recently authenticated super-admin approval
+`YOUTUBE_PUBLISH_MODE=dry_run`, a recently authenticated admin approval
 re-heads private R2 evidence and records an audited `dry_run` without a
 provider request. That same immutable record may later be promoted once to
 `controlled_test`; it is not copied into a second provider attempt.
@@ -1288,7 +1290,7 @@ is intentionally disabled at that boundary.
 
 ### Controlled full-episode YouTube test
 
-The full-episode routes use the same staging-only, recent-super-admin provider
+The full-episode routes use the same staging-only, recent admin provider
 boundary without sharing mutable publication state with clips. Draft creation
 requires a current scheduled/published, non-premium-bonus episode whose
 immutable publication plan contains a YouTube job. The selected
@@ -1316,7 +1318,7 @@ ID both on the immutable publication and current episode. A committed provider
 ID makes a root-job retry provider-free. An upload timeout, incomplete response, verification failure,
 state-commit uncertainty, or Worker interruption moves the record to
 `reconciliation_required`; neither cron recovery nor the generic retry route
-may replay that upload. A recently authenticated super-admin may reconcile it
+may replay that upload. A recently authenticated admin may reconcile it
 with one of two exact confirmations. `uploaded` requires a bounded provider
 video ID and live OAuth verification of the configured channel plus unlisted
 privacy before D1 records provider evidence. `not_uploaded` requires the
@@ -1385,7 +1387,7 @@ key is not included in the workbench response or audit metadata.
 ### Working master and enhancement previews
 
 A working-master approval is an immutable, revisioned boundary separate from
-source upload and delivery audio. Only a Super-admin can approve. The request
+source upload and delivery audio. Only an admin can approve. The request
 must carry the current state revision, exact successful QC run ID, a bounded
 reason, and an explicit exact-source acknowledgement. At commit time D1
 rechecks that the QC run has zero blockers, still matches the current
@@ -1441,7 +1443,7 @@ SHA-256, and deletes private work files before retaining a content-free
 evidence artifact. Its second job calls the same reusable audio-QC workflow
 used by original sources. A terminal QC failure moves the candidate to an
 explicit immutable failure state, freeing the selected preview/master pair
-for a fresh render without erasing diagnostic evidence. A Super-admin approval
+for a fresh render without erasing diagnostic evidence. An admin approval
 rechecks the current master, R2 evidence, output digest, successful
 zero-blocker QC result, and current policy revision in the same D1 transaction
 that creates the replacement master. Rejection accepts `baseRevision`, a
@@ -1450,7 +1452,7 @@ that creates the replacement master. Rejection accepts `baseRevision`, a
 terminal state as `rejected`, retains the private object and QC evidence,
 records immutable actor/reason/time evidence plus a privacy-minimized audit
 event, and frees the selected preview/master pair. It never advances the
-working-master revision. Both terminal choices require a recent Super-admin
+working-master revision. Both terminal choices require a recent admin
 authentication; neither changes delivery audio or publishes.
 
 ### Delivery audio and player peaks
@@ -1473,7 +1475,7 @@ The shared `@dustwave/media-core/delivery-audio` contract requires raw complete
 MPEG-1 Layer III frames at 44.1 kHz stereo and 128 kbps, no ID3/Xing bytes, a
 full successful decode, and a maximum 8,192-pair mono 8-bit WaveSurfer peaks
 document. Approval re-heads both private objects and requires recent
-Super-admin authentication, the current master, exact report/object digests,
+admin authentication, the current master, exact report/object digests,
 and a bounded reason. One D1 transaction updates the episode enclosure,
 approves the job, and records content-minimized audit evidence.
 
@@ -1656,7 +1658,7 @@ created-time pagination, and campaign qualification history.
 
 `GITHUB_PUBLISH_MODE` and `YOUTUBE_PUBLISH_MODE` default to `dry_run`. A dry-run
 publication exercises state transitions without an external write. The only
-implemented non-dry YouTube mode is the staging-only, recent-super-admin
+implemented non-dry YouTube mode is the staging-only, recent admin
 `controlled_test` for either an immutable private/unlisted ready clip or an
 immutable unlisted full-episode MP4 described above; `public` is not accepted
 and production routes remain unavailable.
@@ -1706,11 +1708,11 @@ Expected outcomes come only from `config/launch-lab-matrix.json`; fixture rows
 are excluded from public and billable routes and can never satisfy the launch
 gate.
 
-`GET /v1/admin/launch-lab` is a staging-only, super-admin view of the same
+`GET /v1/admin/launch-lab` is a staging-only, global admin view of the same
 content-free ledger. It returns the fixture boundary, the latest five runs,
 and allowlisted scenario outcomes with private no-store headers. It is absent
 in production. `POST /v1/admin/launch-lab/stripe-checkout` is also absent in
-production and requires a staging Super-admin session plus exact same-origin
+production and requires a staging global admin session plus exact same-origin
 CSRF. It performs one read-only Stripe retrieval and returns only the current
 open `checkout.stripe.com` URL and expiry; it cannot create a Session, choose a
 run, enable Checkout, or expose provider IDs. The read-only ledger endpoint

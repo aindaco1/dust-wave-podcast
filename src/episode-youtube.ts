@@ -1,4 +1,5 @@
 import {
+  SHOW_ADMINS,
   hasAdminRoleForShow,
   requireAdmin,
   requireRecentAdminAuthentication,
@@ -251,7 +252,7 @@ export async function approveAdminEpisodeYouTubePublication(
     "publicationId"
   );
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true
   });
   if (!auth.ok) return auth.response;
@@ -269,7 +270,7 @@ export async function approveAdminEpisodeYouTubePublication(
     !publication
     || !hasAdminRoleForShow(
       auth.authorization.identity,
-      ["super_admin"],
+      SHOW_ADMINS,
       publication.show_id
     )
   ) {
@@ -511,7 +512,7 @@ export async function reconcileAdminEpisodeYouTubePublication(
     "publicationId"
   );
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true
   });
   if (!auth.ok) return auth.response;
@@ -529,7 +530,7 @@ export async function reconcileAdminEpisodeYouTubePublication(
     !publication
     || !hasAdminRoleForShow(
       auth.authorization.identity,
-      ["super_admin"],
+      SHOW_ADMINS,
       publication.show_id
     )
   ) {

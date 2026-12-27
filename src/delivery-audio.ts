@@ -19,6 +19,7 @@ import {
   prepareResolveDeliveryAudioAction
 } from "./admin-action-notifications";
 import {
+  SHOW_ADMINS,
   hasAdminRoleForShow,
   requireAdmin,
   requireRecentAdminAuthentication,
@@ -994,7 +995,7 @@ export async function approveAdminDeliveryAudioJob(
 ): Promise<Response> {
   const jobId = validIdentifier(jobIdValue, "jobId");
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true
   });
   if (!auth.ok) return auth.response;
@@ -1009,7 +1010,7 @@ export async function approveAdminDeliveryAudioJob(
     !job
     || !hasAdminRoleForShow(
       auth.authorization.identity,
-      ["super_admin"],
+      SHOW_ADMINS,
       job.show_id
     )
   ) {

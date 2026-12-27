@@ -16,6 +16,7 @@ import { sha256Hex } from "@dustwave/worker-core/crypto";
 
 import { authorizeAdminEpisode } from "./admin-episode-access";
 import {
+  SHOW_ADMINS,
   hasAdminRoleForShow,
   requireAdmin,
   type AdminRole
@@ -51,7 +52,7 @@ const READ_ROLES: AdminRole[] = [
   "analyst"
 ];
 const EDIT_ROLES: AdminRole[] = ["super_admin", "admin", "producer"];
-const APPROVE_ROLES: AdminRole[] = ["super_admin"];
+const APPROVE_ROLES: AdminRole[] = SHOW_ADMINS;
 const PROCESSOR_UPLOAD_PAYLOAD_HEADER =
   "x-podcast-processor-upload-payload";
 const MAXIMUM_CALLBACK_BYTES = 125_000;
@@ -252,7 +253,7 @@ export async function getAdminEpisodeAudioMaster(
     previews: previews.results.map(presentPreview),
     presets: Object.values(AUDIO_ENHANCEMENT_PRESETS),
     safeguards: {
-      sourceApprovalRole: "super_admin",
+      sourceApprovalRoles: APPROVE_ROLES,
       enhancementPreviewIsMaster: false,
       replacementInvalidatesDerivedApprovals: true
     },

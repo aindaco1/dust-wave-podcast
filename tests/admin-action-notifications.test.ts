@@ -227,7 +227,7 @@ function actionFixture({
             };
           }
           if (query.includes("FROM admin_user_roles")) {
-            return { results: [{ role: "super_admin", show_id: null }] };
+            return { results: [{ role: "admin", show_id: null }] };
           }
           return { results: [] };
         },

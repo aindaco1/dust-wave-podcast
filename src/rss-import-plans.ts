@@ -1,6 +1,8 @@
 import { sha256Hex } from "@dustwave/worker-core/crypto";
 
 import {
+  SHOW_ADMINS,
+  hasAdminRoleForShow,
   requireAdmin,
   requireRecentAdminAuthentication
 } from "./admin-auth";
@@ -98,7 +100,7 @@ export async function createAdminRssImportPlan(
 ): Promise<Response> {
   const showId = validIdentifier(showIdValue, "showId");
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true,
     showId
   });
@@ -266,7 +268,7 @@ export async function reviewAdminRssImportPlan(
 ): Promise<Response> {
   const planId = validIdentifier(planIdValue, "planId");
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true
   });
   if (!auth.ok) return auth.response;
@@ -303,7 +305,10 @@ export async function reviewAdminRssImportPlan(
     "expectedSelectionSha256"
   );
   const existing = await loadRssImportPlanEvidence(env.DB, planId);
-  if (!existing) return planNotFound(request, env);
+  if (
+    !existing
+    || !hasAdminRoleForShow(auth.authorization.identity, SHOW_ADMINS, existing.plan.show_id)
+  ) return planNotFound(request, env);
   if (
     existing.plan.feed_sha256 !== expectedFeedSha256
     || existing.plan.selection_sha256 !== expectedSelectionSha256
@@ -380,7 +385,7 @@ export async function cancelAdminRssImportPlan(
 ): Promise<Response> {
   const planId = validIdentifier(planIdValue, "planId");
   const auth = await requireAdmin(request, env, {
-    allowedRoles: ["super_admin"],
+    allowedRoles: SHOW_ADMINS,
     requireCsrf: true
   });
   if (!auth.ok) return auth.response;
@@ -405,7 +410,10 @@ export async function cancelAdminRssImportPlan(
     `rss-import-cancellation-v1\0${reason}`
   );
   const existing = await loadRssImportPlanEvidence(env.DB, planId);
-  if (!existing) return planNotFound(request, env);
+  if (
+    !existing
+    || !hasAdminRoleForShow(auth.authorization.identity, SHOW_ADMINS, existing.plan.show_id)
+  ) return planNotFound(request, env);
   if (existing.plan.selection_sha256 !== expectedSelectionSha256) {
     return planConflict(request, env, "rss_import_plan_changed");
   }
