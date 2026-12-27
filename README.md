@@ -110,3 +110,5 @@ The old [Codex handoff](docs/CODEX_PROJECT_HANDOFF.md) is a
 compatibility link to the current-state report.
 
 Email transport defaults, configuration and rollback are documented in [Email delivery](docs/EMAIL_DELIVERABILITY.md).
+
+Admin and listener sign-in messages use the Dust Wave mark, a localized HTML action and the same direct link in plain text. Admin action links retain the bilingual instructions. Keep click tracking disabled for authentication links so the original token fragment reaches the browser.

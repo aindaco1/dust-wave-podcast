@@ -3,13 +3,13 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const PLATFORM_COMMIT = "1052735303650a97137dfba6f9d95376f1a56f27";
+const PLATFORM_COMMIT = "a913553dd0f923fcb3e59f54833b23f4e3976ac1";
 const PLATFORM_PACKAGES = {
-  "@dustwave/admin-shell": "0.24.0",
+  "@dustwave/admin-shell": "0.30.0",
   "@dustwave/media-core": "0.7.1",
   "@dustwave/tax-core": "0.4.1",
-  "@dustwave/timed-text": "0.11.2",
-  "@dustwave/worker-core": "0.23.0"
+  "@dustwave/timed-text": "0.12.0",
+  "@dustwave/worker-core": "0.27.0"
 };
 const REPO_ROOT = fileURLToPath(new URL("../", import.meta.url));
 

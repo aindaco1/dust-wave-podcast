@@ -1,3 +1,4 @@
+import { renderNoticeHtml, renderSignInEmail } from "@dustwave/worker-core/email-notice";
 import { prepareResendEmail } from "@dustwave/worker-core/email";
 import type { PodcastEnv } from "./env";
 import { fetchWithTimeout } from "./fetch-with-timeout";
@@ -36,6 +37,11 @@ export type LaunchLabResendDeliveryStatus =
   | "delivered"
   | "suppressed"
   | "failed";
+
+const podcastBrand = {
+  name: "Dust Wave Podcasts", canvas: "#111111", surface: "#000000",
+  ink: "#f7f4ee", accent: "#ffffff", logo: "https://dustwave.xyz/img/favicon/dust-wave-square.png"
+};
 
 export async function sendAdminMagicLink(
   env: PodcastEnv,
@@ -177,13 +183,13 @@ export async function sendAdminActionMagicLink(
     "This single-use link expires 15 minutes after it was issued.",
     "Este enlace de un solo uso vence 15 minutos después de su emisión."
   ].join("\n\n");
-  const html = [
-    `<p>${copy.english}</p>`,
-    `<p>${copy.spanish}</p>`,
-    `<p><a href="${escapeAttribute(loginUrl)}">${copy.action}</a></p>`,
-    "<p>This single-use link expires 15 minutes after it was issued.<br>",
-    "Este enlace de un solo uso vence 15 minutos después de su emisión.</p>"
-  ].join("");
+  const html = renderNoticeHtml(podcastBrand, {
+    heading: subject,
+    blocks: [
+      copy.english, copy.spanish, { label: copy.action, href: loginUrl, primary: true },
+      "This single-use link expires 15 minutes after it was issued.\nEste enlace de un solo uso vence 15 minutos después de su emisión."
+    ]
+  });
   return sendResendPayload(
     env,
     {
@@ -359,8 +365,9 @@ async function sendMagicLink(
     from: env.PODCAST_EMAIL_FROM || "Dust Wave Podcasts <podcasts@dustwave.xyz>",
     to: [email],
     subject,
-    text: `${action}: ${loginUrl}\n\n${explanation}`,
-    html: `<p><a href="${escapeAttribute(loginUrl)}">${action}</a></p><p>${explanation}</p>`
+    ...renderSignInEmail(podcastBrand, {
+      heading: subject, href: loginUrl, label: action, note: explanation, language
+    })
   }, `podcast-${audience}-login/${deliveryKey}`);
 }
 
