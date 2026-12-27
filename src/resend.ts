@@ -40,7 +40,7 @@ export type LaunchLabResendDeliveryStatus =
 
 const podcastBrand = {
   name: "Dust Wave Podcasts", canvas: "#111111", surface: "#000000",
-  ink: "#f7f4ee", accent: "#ffffff", logo: "https://dustwave.xyz/img/favicon/dust-wave-square.png"
+  ink: "#f7f4ee", accent: "#ffffff"
 };
 
 export async function sendAdminMagicLink(

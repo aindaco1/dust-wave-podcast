@@ -37,7 +37,8 @@ describe("Resend magic-link delivery evidence", () => {
     expect(payload.subject).toBe("Tu enlace de acceso a Dust Wave Podcasts");
     expect(String(payload.html)).toContain("Acceder a Podcasts");
     expect(String(payload.html)).toContain('lang="es"');
-    expect(String(payload.html)).toContain("dust-wave-square.png");
+    expect(String(payload.html)).toContain(">Dust Wave Podcasts</div>");
+    expect(String(payload.html)).not.toMatch(/<img\b|\bsrc\s*=|url\s*\(|@import/i);
     expect(String(payload.html).match(/href=/g)).toHaveLength(1);
     expect(String(payload.html)).toContain(`href="${String(payload.text).split("\n\n")[1]}"`);
     expect(String(payload.html)).not.toContain("Sign in to Podcasts");
@@ -65,6 +66,8 @@ describe("Resend magic-link delivery evidence", () => {
     ) as Record<string, unknown>;
     expect(payload.reply_to).toBe("support@example.com");
     expect(payload.subject).toBe("Your Dust Wave Podcasts sign-in link");
+    expect(String(payload.html)).toContain(">Dust Wave Podcasts</div>");
+    expect(String(payload.html)).not.toMatch(/<img\b|\bsrc\s*=|url\s*\(|@import/i);
     expect(String(payload.html)).toContain("Sign in to Podcasts");
     expect(String(payload.html)).not.toContain("Acceder a Podcasts");
   });

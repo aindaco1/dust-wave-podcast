@@ -321,6 +321,10 @@ new raw token only once.
 5. `GET /v1/admin/session` restores non-secret identity and role scope.
 6. `POST /v1/admin/logout` revokes the session.
 
+Admin and listener sign-in emails and admin action links use the Dust Wave
+Podcasts name and colors without loading images. Each message includes a
+direct link in both HTML and plain text.
+
 Login tokens expire after 15 minutes and are single-use. Sessions expire after
 8 hours. Raw administrator email addresses are not stored in Podcast D1.
 
